@@ -1,0 +1,49 @@
+diff --git a/cli/src/native/cdp/chrome.rs b/cli/src/native/cdp/chrome.rs
+index ad8646a..a61717f 100644
+--- a/cli/src/native/cdp/chrome.rs
++++ b/cli/src/native/cdp/chrome.rs
+@@ -589,7 +589,7 @@ pub fn find_chrome() -> Option<PathBuf> {
+         }
+     }
+ 
+-    #[cfg(target_os = "linux")]
++    #[cfg(any(target_os = "linux", target_os = "android"))]
+     {
+         let candidates = [
+             "google-chrome",
+@@ -754,7 +754,7 @@ pub fn get_chrome_user_data_dirs() -> Vec<PathBuf> {
+         }
+     }
+ 
+-    #[cfg(target_os = "linux")]
++    #[cfg(any(target_os = "linux", target_os = "android"))]
+     {
+         if let Some(home) = dirs::home_dir() {
+             let config = home.join(".config");
+@@ -1144,7 +1144,7 @@ fn find_puppeteer_chrome() -> Option<PathBuf> {
+     None
+ }
+ 
+-#[cfg(target_os = "linux")]
++#[cfg(any(target_os = "linux", target_os = "android"))]
+ fn build_puppeteer_binary_path(version_dir: &Path) -> PathBuf {
+     version_dir.join("chrome-linux64/chrome")
+ }
+@@ -1168,7 +1168,7 @@ fn build_puppeteer_binary_path(version_dir: &Path) -> PathBuf {
+     version_dir.join(r"chrome-win64\chrome.exe")
+ }
+ 
+-#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
++#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "android", target_os = "windows")))]
+ fn build_puppeteer_binary_path(version_dir: &Path) -> PathBuf {
+     version_dir.join("chrome")
+ }
+@@ -1220,7 +1220,7 @@ fn find_playwright_chromium() -> Option<PathBuf> {
+     None
+ }
+ 
+-#[cfg(target_os = "linux")]
++#[cfg(any(target_os = "linux", target_os = "android"))]
+ fn build_playwright_binary_path(chromium_dir: &Path) -> PathBuf {
+     chromium_dir.join("chrome-linux64/chrome")
+ }

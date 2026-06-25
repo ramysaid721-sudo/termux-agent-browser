@@ -1,0 +1,54 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# SPDX-License-Identifier: MIT
+#
+# runit run script for Chromium headless CDP service.
+# Run this via: ln -s .../services/chromium $PREFIX/var/service/
+#
+# Starts chromium-browser with Chrome DevTools Protocol (CDP) enabled
+# on a configurable port so browser automation tools can connect.
+#
+# Environment variables (all optional):
+#   CHROMIUM_PORT   CDP port (default: 9222)
+#   CHROMIUM_HOST   CDP bind address (default: 127.0.0.1)
+#   CHROMIUM_ARGS   Extra command-line flags to append
+#   CHROMIUM_USER   Path to user data dir  (default: $HOME/.config/chromium-headless)
+#   SVLOGD          Log directory for svlogd (default: ./log/main)
+
+set -euo pipefail
+
+# ---------- config defaults ----------
+PORT="${CHROMIUM_PORT:-9222}"
+HOST="${CHROMIUM_HOST:-127.0.0.1}"
+USER_DATA="${CHROMIUM_USER:-${HOME}/.config/chromium-headless}"
+EXTRA_ARGS="${CHROMIUM_ARGS:-}"
+
+# ---------- guard: is chromium-browser installed? ----------
+if ! command -v chromium-browser >/dev/null 2>&1; then
+    echo "FATAL: chromium-browser not found in PATH" >&2
+    echo "Install it: pkg install chromium" >&2
+    exit 111   # runit: temporary failure, will retry
+fi
+
+# ---------- create user data dir if missing ----------
+mkdir -p "$USER_DATA"
+
+# ---------- exec ----------
+exec chromium-browser \
+    --headless \
+    --no-sandbox \
+    --disable-gpu \
+    --disable-software-rasterizer \
+    --disable-dev-shm-usage \
+    --disable-extensions \
+    --disable-background-networking \
+    --disable-sync \
+    --disable-translate \
+    --disable-default-apps \
+    --no-first-run \
+    --hide-scrollbars \
+    --mute-audio \
+    --remote-debugging-address="${HOST}" \
+    --remote-debugging-port="${PORT}" \
+    --user-data-dir="${USER_DATA}" \
+    ${EXTRA_ARGS:+${EXTRA_ARGS}} \
+    about:blank

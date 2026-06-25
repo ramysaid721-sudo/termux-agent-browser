@@ -1,0 +1,48 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# SPDX-License-Identifier: MIT
+#
+# runit finish script for Chromium headless CDP service.
+#
+# runit calls this after the run script's process exits, with:
+#   $1 — exit code of the run process
+#   $2 — signal number if killed by a signal, 0 otherwise
+#   $3 — "yes" if the run script was told to exit by SIGTERM
+#
+# Responsible for cleaning up any orphaned chromium processes
+# and leftover temporary files.
+
+set -euo pipefail
+
+EXIT_CODE="${1:-unknown}"
+SIGNAL="${2:-0}"
+TERMINATED="${3:-no}"
+
+# ---------- log the exit reason via svlogd (runit logger) ----------
+echo "chromium service exiting: exit_code=${EXIT_CODE} signal=${SIGNAL} terminated=${TERMINATED}"
+
+# ---------- kill any leftover chromium processes by this user ----------
+# Use pkill matching the user's own chromium instances only.
+# This prevents accidentally killing other users' processes on multi-user systems.
+CHROMIUM_PIDS="$(pgrep -u "$(id -u)" -x chromium-browser 2>/dev/null || true)"
+if [ -n "$CHROMIUM_PIDS" ]; then
+    echo "cleanup: killing remaining chromium-browser PIDs: ${CHROMIUM_PIDS}"
+    pkill -u "$(id -u)" -x chromium-browser 2>/dev/null || true
+fi
+
+# ---------- explicit user-data-dir cleanup ----------
+# Remove the SingletonLock and SingletonSocket so a fresh start
+# doesn't trip over stale lock files from an unclean shutdown.
+USER_DATA="${CHROMIUM_USER:-${HOME}/.config/chromium-headless}"
+if [ -d "$USER_DATA" ]; then
+    for f in SingletonLock SingletonSocket SingletonCookie; do
+        rm -f "${USER_DATA}/${f}"
+    done
+    echo "cleanup: removed stale singleton files from ${USER_DATA}"
+fi
+
+# ---------- CDP socket cleanup ----------
+# If chromium was bound to a Unix socket (not TCP), clean it up.
+# TCP cleanup is irrelevant — the port just becomes available.
+# No action needed for TCP mode.
+
+echo "chromium service finish complete"
