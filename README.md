@@ -297,6 +297,28 @@ snapshot
 Build the full agent-browser CLI on Termux for richer browser automation
 features (accessibility snapshots, element references, page diffing).
 
+### Option A: Download Pre-built Binary (Recommended)
+
+The easiest way to get agent-browser is to download the pre-built binary from
+the [releases page](https://github.com/pjy010218/termux-agent-browser/releases):
+
+```bash
+# Download the binary
+curl -L -o agent-browser \
+  https://github.com/pjy010218/termux-agent-browser/releases/download/v1.0.0/agent-browser-arm64-android
+
+# Make it executable and install
+chmod +x agent-browser
+mv agent-browser $PREFIX/bin/
+
+# Verify installation
+agent-browser --version
+```
+
+### Option B: Build from Source
+
+If you prefer to build from source or need to customize the build:
+
 ### Overview
 
 The upstream [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser)
