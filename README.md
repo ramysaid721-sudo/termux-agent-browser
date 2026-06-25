@@ -103,6 +103,100 @@ This repo fills that gap. It provides:
 Lower-RAM devices (3 GB or less) can still run the CDP service but may need
 the memory tuning flags described in Troubleshooting.
 
+## For Agents (Autonomous Installation)
+
+If you're an AI agent and need to install browser automation on a Termux device,
+copy and paste the following commands into your terminal. This will set up
+everything automatically.
+
+### Quick Setup (Tier 1: CDP-only, no build required)
+
+```bash
+# Install dependencies
+pkg install -y x11-repo chromium which
+
+# Clone this repo
+cd ~
+git clone https://github.com/pjy010218/termux-agent-browser.git
+cd termux-agent-browser
+
+# Set up Chromium headless service
+chmod +x scripts/setup-chromium.sh
+./scripts/setup-chromium.sh
+
+# Verify CDP is running
+curl -s http://localhost:9222/json/version
+
+# Configure Hermes (if using Hermes Agent)
+# Add to ~/.hermes/config.yaml:
+# browser:
+#   cdp_url: http://localhost:9222
+#   cloud_provider: local
+```
+
+### Full Setup (Tier 2: agent-browser with richer features)
+
+```bash
+# Install build dependencies
+pkg install -y x11-repo chromium rust nodejs-lts which
+
+# Clone this repo
+cd ~
+git clone https://github.com/pjy010218/termux-agent-browser.git
+cd termux-agent-browser
+
+# Build agent-browser from source (takes 5-15 minutes)
+chmod +x scripts/build-agent-browser.sh
+./scripts/build-agent-browser.sh
+
+# Set up Chromium headless service
+chmod +x scripts/setup-chromium.sh
+./scripts/setup-chromium.sh
+
+# Verify installation
+agent-browser --version
+curl -s http://localhost:9222/json/version
+
+# Configure Hermes (if using Hermes Agent)
+# Add to ~/.hermes/config.yaml:
+# browser:
+#   cdp_url: http://localhost:9222
+#   engine: auto
+#   cloud_provider: local
+```
+
+### What Gets Installed
+
+**Tier 1 (CDP-only):**
+- Chromium headless browser running on port 9222
+- runit service for automatic startup
+- Basic browser automation via CDP
+
+**Tier 2 (agent-browser):**
+- Everything in Tier 1, plus:
+- `agent-browser` CLI binary (built from source with Android patches)
+- Accessibility-tree snapshots
+- Element references (`click @e2`, `fill @e3 "text"`)
+- Page diffing and session state management
+
+### Verification Commands
+
+After installation, run these to verify everything works:
+
+```bash
+# Check Chromium service
+sv status chromium-headless
+
+# Check CDP endpoint
+curl -s http://localhost:9222/json/version
+
+# Check agent-browser (Tier 2 only)
+agent-browser --version
+
+# Test with Hermes (if using Hermes Agent)
+hermes doctor
+```
+
 ## Quick Start (Tier 1: CDP-Only)
 
 This gets you browser automation working in under 5 minutes without building
@@ -125,7 +219,8 @@ chromium-browser --version
 
 ```bash
 # Link the provided service into runsvdir
-ln -sf /data/data/com.termux/files/home/secondbrain/termux-agent-browser/services/chromium \
+# Adjust the path to where you cloned this repo
+ln -sf /path/to/termux-agent-browser/services/chromium \
        $PREFIX/var/service/chromium-headless
 ```
 
@@ -236,13 +331,14 @@ cd agent-browser
 ### Step 3 — Apply the Android patch
 
 ```bash
-git am /data/data/com.termux/files/home/secondbrain/termux-agent-browser/patches/agent-browser-android.patch
+# If you cloned this repo, apply the patch from it:
+git am /path/to/termux-agent-browser/patches/agent-browser-android.patch
 ```
 
 Or apply manually:
 
 ```bash
-patch -p1 < /data/data/com.termux/files/home/secondbrain/termux-agent-browser/patches/agent-browser-android.patch
+patch -p1 < /path/to/termux-agent-browser/patches/agent-browser-android.patch
 ```
 
 ### Step 4 — Build the Rust binary
