@@ -30,10 +30,13 @@ This is intentionally a minimal configuration aligned with the current Hermes br
 
 ### Step 1 — Start Chrome/Chromium with CDP enabled
 
-**On Linux (including Termux):**
+**On Termux (recommended):** use the dedicated service rather than launching a second browser process:
+
 ```bash
-google-chrome --remote-debugging-port=9222 --remote-debugging-address=127.0.0.1 &
+bash scripts/setup-chromium.sh start
 ```
+
+The service uses the dedicated profile at `~/.config/flybrain-chromium` and binds CDP to `127.0.0.1`. Do not launch a second Chromium process against that profile.
 
 **On macOS:**
 ```bash
