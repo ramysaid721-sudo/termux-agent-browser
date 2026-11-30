@@ -32,13 +32,13 @@ Verify:
 
 ```bash
 curl --fail --silent http://127.0.0.1:9222/json/version | python -m json.tool
-./scripts/setup-chromium.sh status
+bash scripts/setup-chromium.sh status
 ```
 
 Stop the browser when finished:
 
 ```bash
-./scripts/setup-chromium.sh stop
+bash scripts/setup-chromium.sh stop
 ```
 
 ## Tier 2 (agent-browser CLI)
