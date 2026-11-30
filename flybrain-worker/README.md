@@ -4,13 +4,13 @@ This directory contains an isolated Worker v0.5 candidate and its SQLite regress
 
 ## Compatibility
 
-The candidate targets the existing local schema recovered from the project's core module:
+The candidate targets the schema contract inferred from the Worker v0.4 source supplied during the review and represented by the isolated test fixture:
 
 - `tasks(id, name, payload, status, created, updated, result)`
 - `events(id, task_id, event, timestamp, details)`
 - `worker_state(task_id, worker_id, lease_until, attempts, max_attempts, updated, generation)`
 
-It performs the v0.3-to-v0.4 `generation` column migration if needed. No changes to `tasks` or `events` are required.
+It performs the `generation` column migration if needed. The actual `core.py` file and live database schema have not yet been independently inspected in this repository; confirm the exact local schema before installation. No claim of on-device compatibility is made.
 
 ## Safety boundary
 
@@ -29,7 +29,7 @@ python -m py_compile worker_v05.py test_worker_v05.py
 python -m unittest -v test_worker_v05.py
 ```
 
-The suite uses a temporary SQLite database. It covers generation fencing, expiry, recovery idempotency, concurrent claims, transactional rollback, heartbeat shutdown/failure, input validation, payload limits, and v0.3 schema migration.
+The suite uses a temporary SQLite database. It covers generation fencing, expiry, recovery idempotency, concurrent claims, exhausted-queue progression, transactional rollback, heartbeat shutdown/failure, input validation, payload limits, and legacy worker-state migration.
 
 ## Current status
 
