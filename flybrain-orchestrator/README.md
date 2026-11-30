@@ -22,8 +22,11 @@
 ## Interactive Termux entry point
 
 `runtime_cli.py` is the first local host integration. It requires the
-explicit `--confirm-model-transfer` flag before sending the goal to the
-configured model endpoint. It creates a private audit directory under
+explicit `--confirm-model-transfer` flag and then displays the configured
+model endpoint and model name before asking for the exact word `YES`. The
+task goal is not sent unless that second confirmation is accepted. API keys
+are never displayed. A non-interactive or closed input stream fails closed.
+After model-transfer consent, it creates a private audit directory under
 `~/.flybrain/audit`, generates a host-side session ID, and prompts with the
 exact capability and target before every browser action. Only typing the exact
 word `YES` grants a one-use, 90-second, session-scoped BrowserPolicy approval.
@@ -34,6 +37,11 @@ Example after configuring the model environment:
 cd ~/flybrain/flybrain-orchestrator
 python runtime_cli.py --goal "List the open local Chromium tabs" --confirm-model-transfer
 ```
+
+The CLI first prints the resolved endpoint (including its API path) and model
+identifier, then asks for a separate exact `YES` confirmation. Review that
+destination before authorizing transfer. If confirmation is declined or stdin
+is unavailable, no model request is made.
 
 For a compatible local model server, set `FLYBRAIN_MODEL_BASE_URL` to its
 loopback endpoint (for example `http://127.0.0.1:11434/v1`) and set
