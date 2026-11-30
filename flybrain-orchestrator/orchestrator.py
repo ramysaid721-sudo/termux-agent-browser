@@ -64,6 +64,8 @@ class FlyBrainOrchestrator:
             raise OrchestratorError("Durable audit logging failed; orchestration halted") from None
 
     def _bounded_result(self, value: Any) -> Any:
+        if not isinstance(value, dict) or value.get("ok") is not True:
+            raise OrchestratorError("Browser adapter returned an invalid result")
         try:
             encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
         except Exception:
