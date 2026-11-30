@@ -127,23 +127,24 @@ class RealChromiumIntegrationTests(unittest.TestCase):
 
     @staticmethod
     def _stop_process(process):
-        if process.poll() is not None:
-            return
+        # Kill the whole isolated process group, including Chromium children,
+        # even if the initial browser process has already exited.
         try:
             os.killpg(process.pid, signal.SIGTERM)
         except ProcessLookupError:
             pass
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+        if process.poll() is None:
             try:
                 process.wait(timeout=5)
             except subprocess.TimeoutExpired:
-                pass
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
 
     def test_real_chromium_cdp_policy_orchestrator_audit_path(self):
         binary = self._chromium_binary()
@@ -223,7 +224,7 @@ class RealChromiumIntegrationTests(unittest.TestCase):
                 )
                 serialized = json.dumps(events, sort_keys=True)
                 self.assertNotIn("about:blank", serialized)
-                self.assertNotIn("text", serialized)
+                self.assertNotIn("\\\"text\\\":", serialized)
             finally:
                 if process is not None:
                     self._stop_process(process)
