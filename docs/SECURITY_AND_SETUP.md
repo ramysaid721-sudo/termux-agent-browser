@@ -60,7 +60,6 @@ If using Hermes Agent in the same Termux environment, configure:
 ```yaml
 browser:
   cdp_url: http://127.0.0.1:9222
-  cloud_provider: local
 ```
 
 The CDP endpoint is local to the phone. A ChatGPT session or another cloud agent cannot reach the phone's `127.0.0.1` automatically; a separately designed, authenticated outbound bridge would be required. Do not expose the CDP port publicly as a workaround.
