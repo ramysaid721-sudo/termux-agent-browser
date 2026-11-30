@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     completed = worker_v05.run_once()
-    print("WORKER_RUN_ONCE:", "COMPLETED" if completed else "NO_TASK_OR_REJECTED")
+    print("WORKER_RUN_ONCE:", "FINISH_TRANSITION_ACCEPTED" if completed else "NO_TASK_OR_REJECTED")
     return 0 if completed else 2
 
 
