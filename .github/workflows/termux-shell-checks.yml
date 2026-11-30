@@ -25,8 +25,9 @@ jobs:
           bash -n services/chromium/finish
       - name: Check local-only CDP defaults
         run: |
-          grep -q 'HOST="${CHROMIUM_HOST:-127.0.0.1}"' services/chromium/run
+          grep -q 'HOST="127.0.0.1"' services/chromium/run
           ! grep -R -- '--remote-debugging-address=0.0.0.0' scripts services
+          ! grep -q 'CHROMIUM_ARGS' services/chromium/run
       - name: Check Android patch path
         run: |
           test -f patches/agent-browser-android.patch
