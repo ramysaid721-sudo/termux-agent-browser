@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 ROOT="$HOME/flybrain"
-COMMIT="3c3efbcf0477c00102dd5d7ec43dd68e1db56770"
+COMMIT="2f85debe69370e63573d8381f4c2b7091c9c6cc1"
 RAW="https://raw.githubusercontent.com/ramysaid721-sudo/termux-agent-browser/$COMMIT"
 TMP="$(mktemp -d "$ROOT/.worker-v05-supervisor-install.XXXXXX")"
 BACKUP=""
@@ -48,6 +48,7 @@ FILES=(
   "flybrain-orchestrator/test_orchestrator.py"
   "flybrain-orchestrator/runtime_cli.py"
   "flybrain-orchestrator/test_runtime_cli.py"
+  "flybrain-orchestrator/test_runtime_integration.py"
 )
 
 for path in "${FILES[@]}"; do download "$path"; done
@@ -80,6 +81,7 @@ expected = {
 "flybrain-orchestrator/test_orchestrator.py":"cae4ceea271e851ace6c5443ce51fa5d053f1f9d",
 "flybrain-orchestrator/runtime_cli.py":"a960dd7b575e41d6a2d42399f35622c1513a2f9f",
 "flybrain-orchestrator/test_runtime_cli.py":"89b66c94b662745a7b11299885e267e5d8c0186b",
+"flybrain-orchestrator/test_runtime_integration.py":"23fd139d736e984df4d956575df7306b009dd074",
 }
 for rel, sha in expected.items():
     data = (root / rel).read_bytes()
@@ -98,7 +100,8 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
   "$TMP/flybrain-orchestrator/plan_gate.py" \
   "$TMP/flybrain-orchestrator/model_gateway.py" \
   "$TMP/flybrain-orchestrator/orchestrator.py" \
-  "$TMP/flybrain-orchestrator/runtime_cli.py"
+  "$TMP/flybrain-orchestrator/runtime_cli.py" \\
+  "$TMP/flybrain-orchestrator/test_runtime_integration.py"
 (
   cd "$TMP/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
@@ -112,7 +115,7 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
 (
   cd "$TMP/flybrain-orchestrator"
   python -m py_compile plan_gate.py test_plan_gate.py
-  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py
+  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py test_runtime_integration.py
 )
 echo "STAGING_VALIDATION: PASS"
 
@@ -152,7 +155,8 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
   "$ROOT/flybrain-orchestrator/plan_gate.py" \
   "$ROOT/flybrain-orchestrator/model_gateway.py" \
   "$ROOT/flybrain-orchestrator/orchestrator.py" \
-  "$ROOT/flybrain-orchestrator/runtime_cli.py"
+  "$ROOT/flybrain-orchestrator/runtime_cli.py" \\
+  "$ROOT/flybrain-orchestrator/test_runtime_integration.py"
 (
   cd "$ROOT/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
