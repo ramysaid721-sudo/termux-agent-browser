@@ -159,6 +159,7 @@ class CDPAdapterTests(unittest.TestCase):
             adapter._safe_url("https://example.test/a?token=secret#x"),
             "https://example.test/a",
         )
+        self.assertEqual(adapter._safe_url("file:///data/user/0/private.txt"), "")
 
 
 if __name__ == "__main__":
