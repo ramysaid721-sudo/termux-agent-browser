@@ -396,7 +396,7 @@ The only field you must set for local CDP browser automation is:
 
 ```yaml
 browser:
-  cdp_url: http://localhost:9222
+  cdp_url: http://127.0.0.1:9222
   cloud_provider: local
 ```
 
@@ -466,7 +466,7 @@ restart loop.
 **Diagnostic:**
 
 ```bash
-SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless
+SVDIR="$PREFIX/var/service/flybrain-browser" SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless
 command -v chromium-browser && chromium-browser --version
 ss -tlnp | grep 9222
 ```
