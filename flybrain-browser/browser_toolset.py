@@ -1,10 +1,4 @@
-"""Policy-gated, read-only tool boundary for the local Chromium adapter.
-
-This module deliberately requires injected policy and audit callbacks. It does
-not provide a permissive default, execute arbitrary browser actions, or connect
-to a cloud service. Audit records contain identifiers and outcomes only; page
-text, titles, URLs, credentials, and CDP endpoints are never logged.
-"""
+"""Policy-gated, read-only tool boundary for the local Chromium adapter."""
 from __future__ import annotations
 
 import datetime as dt
@@ -22,24 +16,22 @@ class BrowserToolError(RuntimeError):
 
 
 class BrowserReadOnlyToolset:
-    """Expose only page listing and visible-text reading behind policy/audit.
-
-    ``policy_gate`` receives a request mapping and must return the literal
-    boolean ``True``. Any other value denies the operation. ``audit_log``
-    receives metadata-only event mappings and must complete successfully
-    before an operation starts and after it completes.
-    """
+    """Expose only page listing and visible-text reading behind policy/audit."""
 
     def __init__(
         self,
         *,
+        session_id: str,
         policy_gate: Callable[[Mapping[str, Any]], bool],
         audit_log: Callable[[Mapping[str, Any]], None],
         list_pages_fn: Callable[[], dict] | None = None,
         read_page_text_fn: Callable[[str], dict] | None = None,
     ) -> None:
+        if not isinstance(session_id, str) or not session_id or len(session_id) > 128:
+            raise TypeError("a valid session_id is required")
         if not callable(policy_gate) or not callable(audit_log):
             raise TypeError("policy_gate and audit_log callbacks are required")
+        self._session_id = session_id
         self._policy_gate = policy_gate
         self._audit_log = audit_log
         self._list_pages = list_pages_fn if list_pages_fn is not None else cdp_adapter.list_pages
@@ -50,11 +42,7 @@ class BrowserReadOnlyToolset:
         return dt.datetime.now(dt.timezone.utc).isoformat()
 
     def _audit(self, action: str, outcome: str, target_id: str | None = None) -> None:
-        event = {
-            "timestamp": self._timestamp(),
-            "capability_id": action,
-            "outcome": outcome,
-        }
+        event = {"timestamp": self._timestamp(), "capability_id": action, "outcome": outcome}
         if target_id is not None:
             event["target_id"] = target_id
         try:
@@ -67,6 +55,7 @@ class BrowserReadOnlyToolset:
             "capability_id": action,
             "permission": "browser_read",
             "autonomous": False,
+            "session_id": self._session_id,
             "target_id": target_id,
         }
         try:
