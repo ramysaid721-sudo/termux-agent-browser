@@ -85,41 +85,41 @@ def claim_task(lease_seconds: float = 60, worker_id: str | None = None,
         raise ValueError("worker_id must be a non-empty string")
     with session() as db:
         db.execute("BEGIN IMMEDIATE")
-        task = db.execute("SELECT * FROM tasks WHERE status='pending' ORDER BY created ASC LIMIT 1").fetchone()
-        if task is None:
-            return None
-        state = db.execute("SELECT attempts,max_attempts,generation FROM worker_state WHERE task_id=?",
-                           (task["id"],)).fetchone()
-        attempts = int(state["attempts"]) if state else 0
-        limit = int(state["max_attempts"]) if state else max_attempts
-        generation = int(state["generation"]) if state else 0
-        if attempts >= limit:
-            changed = db.execute("UPDATE tasks SET status='failed',updated=? WHERE id=? AND status='pending'",
-                                 (time.time(), task["id"])).rowcount
+        pending = db.execute("SELECT * FROM tasks WHERE status='pending' ORDER BY created ASC").fetchall()
+        for task in pending:
+            state = db.execute("SELECT attempts,max_attempts,generation FROM worker_state WHERE task_id=?",
+                               (task["id"],)).fetchone()
+            attempts = int(state["attempts"]) if state else 0
+            limit = int(state["max_attempts"]) if state else max_attempts
+            generation = int(state["generation"]) if state else 0
+            if attempts >= limit:
+                changed = db.execute("UPDATE tasks SET status='failed',updated=? WHERE id=? AND status='pending'",
+                                     (time.time(), task["id"])).rowcount
+                if changed != 1:
+                    raise RuntimeError("retry exhaustion transition lost")
+                log_event(db, task["id"], "retry_exhausted")
+                continue
+            now = time.time()
+            attempts += 1
+            generation += 1
+            changed = db.execute("UPDATE tasks SET status='running',updated=? WHERE id=? AND status='pending'",
+                                 (now, task["id"])).rowcount
             if changed != 1:
-                raise RuntimeError("retry exhaustion transition lost")
-            log_event(db, task["id"], "retry_exhausted")
-            return None
-        now = time.time()
-        attempts += 1
-        generation += 1
-        changed = db.execute("UPDATE tasks SET status='running',updated=? WHERE id=? AND status='pending'",
-                             (now, task["id"])).rowcount
-        if changed != 1:
-            raise RuntimeError("task claim transition lost")
-        db.execute("""INSERT INTO worker_state
-            (task_id,worker_id,lease_until,attempts,max_attempts,updated,generation)
-            VALUES(?,?,?,?,?,?,?)
-            ON CONFLICT(task_id) DO UPDATE SET
-              worker_id=excluded.worker_id, lease_until=excluded.lease_until,
-              attempts=excluded.attempts, max_attempts=excluded.max_attempts,
-              updated=excluded.updated, generation=excluded.generation""",
-            (task["id"], worker_id, now + lease_seconds, attempts, limit, now, generation))
-        log_event(db, task["id"], "claimed",
-                  f"worker={worker_id}; generation={generation}; attempt={attempts}")
-        result = dict(task)
-        result.update(worker_id=worker_id, generation=generation)
-        return result
+                raise RuntimeError("task claim transition lost")
+            db.execute("""INSERT INTO worker_state
+                (task_id,worker_id,lease_until,attempts,max_attempts,updated,generation)
+                VALUES(?,?,?,?,?,?,?)
+                ON CONFLICT(task_id) DO UPDATE SET
+                  worker_id=excluded.worker_id, lease_until=excluded.lease_until,
+                  attempts=excluded.attempts, max_attempts=excluded.max_attempts,
+                  updated=excluded.updated, generation=excluded.generation""",
+                (task["id"], worker_id, now + lease_seconds, attempts, limit, now, generation))
+            log_event(db, task["id"], "claimed",
+                      f"worker={worker_id}; generation={generation}; attempt={attempts}")
+            result = dict(task)
+            result.update(worker_id=worker_id, generation=generation)
+            return result
+        return None
 
 def renew_lease(task_id: str, worker_id: str, generation: int, lease_seconds: float = 60) -> bool:
     lease_seconds = _positive_finite_number(lease_seconds, "lease_seconds")
