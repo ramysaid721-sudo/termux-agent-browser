@@ -21,6 +21,8 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import tool_registry
+
 MAX_PACKAGE_ROWS = 1500
 MAX_PACKAGE_OUTPUT = 512 * 1024
 CDP_URL = "http://127.0.0.1:9222/json/version"
@@ -182,6 +184,7 @@ def build_report() -> dict:
             "prefix_configured": bool(prefix),
         },
         "executables": executable_inventory(),
+        "registered_tools": tool_registry.discover_tools(),
         "python_modules": module_inventory(),
         "packages": package_inventory(),
         "services": service_health(),
