@@ -224,7 +224,7 @@ class RealChromiumIntegrationTests(unittest.TestCase):
                 )
                 serialized = json.dumps(events, sort_keys=True)
                 self.assertNotIn("about:blank", serialized)
-                self.assertNotIn("\\\"text\\\":", serialized)
+                self.assertNotIn('"text":', serialized)
             finally:
                 if process is not None:
                     self._stop_process(process)
