@@ -32,9 +32,16 @@ REQUEST_TIMEOUT = 10
 
 
 def load_or_create_token() -> str:
+    if CONFIG_DIR.is_symlink():
+        raise RuntimeError("Refusing symlinked Bridge configuration directory")
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     try:
+        config_info = CONFIG_DIR.lstat()
+        if not stat.S_ISDIR(config_info.st_mode) or config_info.st_uid != os.getuid():
+            raise RuntimeError("Bridge configuration directory owner or type is unsafe")
         os.chmod(CONFIG_DIR, 0o700)
+        if stat.S_IMODE(CONFIG_DIR.stat().st_mode) != 0o700:
+            raise RuntimeError("Bridge configuration directory permissions are unsafe")
     except OSError as exc:
         raise RuntimeError("Cannot secure Bridge configuration directory") from exc
 
