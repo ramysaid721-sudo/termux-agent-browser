@@ -103,6 +103,7 @@ cd termux-agent-browser
 
 # Read-only checks and package plan
 bash scripts/device-diagnostics.sh
+bash scripts/termux-local-check.sh
 bash scripts/setup-chromium.sh plan
 
 # If the X11 repository is absent, this asks for INSTALL_X11,
