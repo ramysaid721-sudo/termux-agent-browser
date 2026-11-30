@@ -8,6 +8,7 @@ import datetime as dt
 import fcntl
 import os
 import re
+import selectors
 import subprocess
 import sys
 import time
@@ -24,6 +25,56 @@ _SECRET_PATTERNS = (
 
 class WorkerSupervisorError(RuntimeError):
     """Sanitized supervisor failure."""
+
+class _OutputLimitExceeded(RuntimeError):
+    pass
+
+def _run_bounded(command, *, cwd, env, timeout, output_limit):
+    """Run the fixed CLI while enforcing per-stream byte limits during capture."""
+    process = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=False, close_fds=True)
+    selector = selectors.DefaultSelector()
+    buffers = {"stdout": bytearray(), "stderr": bytearray()}
+    selector.register(process.stdout, selectors.EVENT_READ, "stdout")
+    selector.register(process.stderr, selectors.EVENT_READ, "stderr")
+    deadline = time.monotonic() + timeout
+    try:
+        while selector.get_map():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                process.kill()
+                process.wait()
+                raise subprocess.TimeoutExpired(command, timeout)
+            for key, _ in selector.select(min(remaining, 0.2)):
+                stream = key.data
+                room = output_limit - len(buffers[stream])
+                chunk = os.read(key.fileobj.fileno(), min(4096, room + 1))
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    key.fileobj.close()
+                    continue
+                if len(chunk) > room:
+                    process.kill()
+                    process.wait()
+                    raise _OutputLimitExceeded()
+                buffers[stream].extend(chunk)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            process.kill()
+            process.wait()
+            raise subprocess.TimeoutExpired(command, timeout)
+        returncode = process.wait(timeout=remaining)
+        return subprocess.CompletedProcess(command, returncode,
+            buffers["stdout"].decode("utf-8", errors="replace"),
+            buffers["stderr"].decode("utf-8", errors="replace"))
+    finally:
+        selector.close()
+        for pipe in (process.stdout, process.stderr):
+            if pipe and not pipe.closed:
+                pipe.close()
+        if process.poll() is None:
+            process.kill()
+            process.wait()
 
 def _nonempty(value: Any, name: str) -> str:
     if not isinstance(value, str) or not value.strip() or len(value) > 128:
@@ -48,7 +99,7 @@ class WorkerSupervisor:
                  policy_gate: Callable[[Mapping[str, Any]], bool],
                  audit_log: Callable[[Mapping[str, str]], None],
                  timeout_seconds: int = 45, output_limit: int = 4096,
-                 runner: Callable[..., Any] = subprocess.run,
+                 runner: Callable[..., Any] = _run_bounded,
                  clock: Callable[[], float] = time.time) -> None:
         if not callable(policy_gate) or not callable(audit_log):
             raise TypeError("policy_gate and audit_log callbacks are required")
@@ -124,8 +175,10 @@ class WorkerSupervisor:
                        str(self.database), "run-once"]
             try:
                 completed = self.runner(command, cwd=str(self.worker_dir), env=env,
-                    stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                    timeout=self.timeout_seconds, check=False, shell=False)
+                    timeout=self.timeout_seconds, output_limit=self.output_limit)
+            except _OutputLimitExceeded:
+                self._audit("output_limit_exceeded")
+                raise WorkerSupervisorError("Worker v0.5 output limit exceeded") from None
             except subprocess.TimeoutExpired:
                 self._audit("timed_out")
                 raise WorkerSupervisorError("Worker v0.5 execution timed out") from None
