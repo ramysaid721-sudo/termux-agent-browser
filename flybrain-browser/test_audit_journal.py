@@ -35,7 +35,8 @@ class AuditJournalTests(unittest.TestCase):
         journal.append(event)
         journal.append({**event, "outcome": "no_task_or_rejected"})
         journal.append({**event, "outcome": "timed_out"})
-        journal.append({**event, "outcome": "output_limit_exceeded"})\n        journal.append({**event, "outcome": "finish_transition_accepted"})
+        journal.append({**event, "outcome": "output_limit_exceeded"})
+        journal.append({**event, "outcome": "finish_transition_accepted"})
         self.assertTrue(journal.verify())
 
     def test_sensitive_or_unknown_fields_rejected(self):
