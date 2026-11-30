@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "fix/**"
+      - "flybrain-**"
   pull_request:
     branches:
       - main
@@ -24,6 +25,15 @@ jobs:
           bash -n scripts/build-agent-browser.sh
           bash -n services/chromium/run
           bash -n services/chromium/finish
+      - name: Check shell scripts with ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          shellcheck scripts/device-diagnostics.sh
+          shellcheck scripts/setup-chromium.sh
+          shellcheck scripts/build-agent-browser.sh
+          shellcheck services/chromium/run
+          shellcheck services/chromium/finish
       - name: Check local-only CDP defaults
         run: |
           grep -q 'HOST="127.0.0.1"' services/chromium/run
