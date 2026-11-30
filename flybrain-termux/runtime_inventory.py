@@ -249,6 +249,7 @@ def build_report() -> dict:
         },
         "executables": executable_inventory(),
         "registered_tools": tool_registry.discover_tools(),
+        "registered_browser_operations": tool_registry.discover_browser_operations(),
         "registered_python_modules": tool_registry.discover_python_modules(),
         "python_modules": module_inventory(),
         "packages": package_inventory(),
