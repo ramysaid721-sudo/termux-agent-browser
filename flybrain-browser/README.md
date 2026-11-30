@@ -12,55 +12,43 @@ A constrained local Chromium CDP adapter for the FlyBrain Termux runtime.
   unexpected URL fields, and oversized responses.
 - Use a fixed, read-only JavaScript expression. Caller-supplied JavaScript is not accepted.
 
-## Run from the repository root
+## Policy and audit boundary
 
-List tabs:
+`browser_toolset.py` exposes only page listing and visible-text reading through
+mandatory policy and audit callbacks. Every toolset instance is bound to a
+non-empty session ID. `policy_engine.py` provides short-lived, use-limited
+session grants; reading text additionally requires an explicit target-ID
+allowlist. Only trusted orchestration code may create grants after recording
+user approval.
 
-    python flybrain-browser/cdp_adapter.py list
+`audit_journal.py` provides a metadata-only SQLite journal with private
+filesystem checks, append-only triggers, and a SHA-256 hash chain. Use a
+pre-existing private directory (0700) and a journal file (0600), for example
+`~/.config/flybrain/browser-audit.sqlite3`. The journal is tamper-evident,
+not tamper-proof against an actor who can replace the database and schema.
 
-Read visible text from a tab ID returned by the list command:
+The registry continues to declare browser operations with
+`execution_enabled: false`. This PR does not connect the policy or journal to
+the existing Worker/Bridge, does not create an approval user interface, and
+does not enable autonomous execution.
 
-    python flybrain-browser/cdp_adapter.py text --target-id TARGET_ID
+See `TOOLSET_INTEGRATION.md` and `POLICY_AUDIT_INTEGRATION.md`.
 
-The default endpoint is 127.0.0.1:9222. Optional host and port flags are
-restricted to loopback hosts and valid local debugging ports.
+## Existing browser safety limits
 
-The runtime requires the already-installed Python websocket-client package
-for page-text extraction. Listing tabs uses the Python standard library only.
-No package installation is performed by this adapter.
-
-## Security boundary
-
-This milestone is deliberately read-only. It does not navigate, click, fill
-forms, submit data, execute caller-provided scripts, access cookies or browser
-storage, download files, intercept network traffic, or manage browser profiles.
-Page text is returned to the local caller and may contain private page content;
-review it before sharing it with another service.
-
-WebSocket URLs contain privileged browser-session capabilities. They are
-validated and held only in process memory; they are not included in output,
-logs, or error messages. The adapter must remain local and must not expose
-Chromium's CDP port to a LAN or public network.
-
-## Policy-gated tool boundary
-
-`browser_toolset.py` exposes only page listing and visible-text reading through mandatory injected policy and audit callbacks. Authorization must return the literal boolean `True`; missing callbacks, denials, policy errors, or audit failures stop execution. Audit records exclude page text, titles, URLs, and CDP endpoints. The registry declares both operations non-autonomous and keeps `execution_enabled` false until a real orchestrator supplies the policy gate and durable audit journal. See `TOOLSET_INTEGRATION.md`.
+The adapter remains read-only and loopback-only. It does not navigate, click,
+fill forms, submit data, execute caller-provided scripts, access cookies or
+browser storage, download files, intercept network traffic, or manage browser
+profiles. Page text may contain private content and must not be forwarded to
+another service without explicit approval.
 
 ## Tests
 
-    cd flybrain-browser
-    python -m py_compile cdp_adapter.py test_cdp_adapter.py browser_toolset.py test_browser_toolset.py
-    python -m unittest -v test_cdp_adapter.py test_browser_toolset.py
+```bash
+cd flybrain-browser
+python -m py_compile cdp_adapter.py test_cdp_adapter.py browser_toolset.py test_browser_toolset.py policy_engine.py test_policy_engine.py audit_journal.py test_audit_journal.py
+python -m unittest -v test_cdp_adapter.py test_browser_toolset.py test_policy_engine.py test_audit_journal.py
+```
 
-Tests use mocked CDP discovery and a synthetic WebSocket client. They do not
-connect to the user's phone, launch Chromium, contact external websites, or
-modify browser state.
-
-## Next controlled milestones
-
-1. Add navigation behind an explicit destination/host policy.
-2. Add element discovery and user-approved click/fill operations.
-3. Connect these bounded actions to the FlyBrain policy gate and audit journal.
-
-Each milestone requires independent tests and policy review before it is
-enabled for autonomous operation.
+Tests use synthetic inputs and temporary directories. They do not connect to
+Chromium, inspect personal browser content, or modify the FlyBrain task DB.
