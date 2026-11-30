@@ -24,6 +24,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: "false"
+      - name: Check Termux installer syntax
+        run: bash -n scripts/install_worker_v05_supervisor_termux.sh
       - name: Compile orchestrator modules
         run: |
           python -m py_compile flybrain-orchestrator/plan_gate.py
@@ -32,7 +34,7 @@ jobs:
           python -m py_compile flybrain-browser/audit_journal.py
       - name: Run orchestrator tests
         working-directory: flybrain-orchestrator
-        run: python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py
+        run: python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py
       - name: Run audit journal tests
         working-directory: flybrain-browser
         run: python -m unittest -v test_audit_journal.py
