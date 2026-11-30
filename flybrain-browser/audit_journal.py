@@ -13,15 +13,16 @@ from pathlib import Path
 from typing import Mapping
 
 GENESIS = "0" * 64
-ALLOWED_FIELDS = frozenset({"timestamp", "capability_id", "outcome", "target_id"})
+ALLOWED_FIELDS = frozenset({"timestamp", "capability_id", "outcome", "target_id", "step_id"})
 ALLOWED_CAPABILITIES = frozenset({
     "browser.chromium.list_pages", "browser.chromium.read_page_text",
-    "worker.v05.run_once"
+    "worker.v05.run_once", "orchestrator.plan", "orchestrator.step"
 })
 ALLOWED_OUTCOMES = frozenset({
     "started", "completed", "failed", "denied", "policy_error", "invalid_target",
     "timed_out", "no_task_or_rejected", "output_limit_exceeded",
-    "finish_transition_accepted"
+    "finish_transition_accepted", "plan_accepted", "plan_rejected",
+    "approval_required", "step_started", "step_completed", "step_failed", "step_skipped"
 })
 TARGET_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 MAX_EVENT_BYTES = 4096
@@ -37,7 +38,7 @@ def _canonical_event(event: Mapping) -> str:
     if not {"timestamp", "capability_id", "outcome"}.issubset(event):
         raise AuditJournalError("incomplete audit event")
     clean = {}
-    for key in ("timestamp", "capability_id", "outcome", "target_id"):
+    for key in ("timestamp", "capability_id", "outcome", "target_id", "step_id"):
         if key not in event:
             continue
         value = event[key]
@@ -54,6 +55,8 @@ def _canonical_event(event: Mapping) -> str:
         raise AuditJournalError("invalid audit timestamp") from None
     if "target_id" in clean and not TARGET_ID_RE.fullmatch(clean["target_id"]):
         raise AuditJournalError("invalid audit target")
+    if "step_id" in clean and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", clean["step_id"]):
+        raise AuditJournalError("invalid audit step identifier")
     encoded = json.dumps(clean, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     if len(encoded.encode("utf-8")) > MAX_EVENT_BYTES:
         raise AuditJournalError("audit event exceeds size limit")
