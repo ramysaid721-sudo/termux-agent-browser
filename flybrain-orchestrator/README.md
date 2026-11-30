@@ -87,7 +87,24 @@ Chromium must be available on `PATH`. If it is installed under a non-standard
 name or location, set `FLYBRAIN_CHROMIUM_BIN` to its executable path. The test
 uses a deterministic model stub, not a live model provider; it verifies the
 real browser transport and execution/policy/audit path without sending data
-to an external model service. The regular Model Gateway tests remain separate.
+to an external model service.
+
+## Real Model Gateway HTTP integration
+
+`test_model_gateway_http_integration.py` starts a temporary HTTP server bound
+only to `127.0.0.1`. It sends a real HTTP request through
+`OpenAICompatibleModelGateway`, checks the OpenAI-compatible request shape,
+receives a structured plan, and passes that untrusted plan through
+`validate_plan`. The test uses a deterministic local response, no API key,
+no external network, and no live model provider. It runs as part of the normal
+orchestrator test suite.
+
+Run it directly with:
+
+```bash
+cd ~/flybrain/flybrain-orchestrator
+python -m unittest -v test_model_gateway_http_integration.py
+```
 
 ## Deliberate boundaries
 
