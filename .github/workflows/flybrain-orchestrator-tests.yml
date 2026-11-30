@@ -1,0 +1,38 @@
+name: FlyBrain Orchestrator Tests
+
+on:
+  pull_request:
+    branches: [flybrain/bridge-v0.1]
+    paths:
+      - "flybrain-orchestrator/**"
+      - "flybrain-browser/audit_journal.py"
+      - "flybrain-browser/test_audit_journal.py"
+      - ".github/workflows/flybrain-orchestrator-tests.yml"
+  push:
+    branches: [flybrain/bridge-v0.1]
+
+permissions:
+  contents: read
+
+jobs:
+  orchestrator-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "false"
+      - name: Compile orchestrator modules
+        run: |
+          python -m py_compile flybrain-orchestrator/plan_gate.py
+          python -m py_compile flybrain-orchestrator/model_gateway.py
+          python -m py_compile flybrain-orchestrator/orchestrator.py
+          python -m py_compile flybrain-browser/audit_journal.py
+      - name: Run orchestrator tests
+        working-directory: flybrain-orchestrator
+        run: python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py
+      - name: Run audit journal tests
+        working-directory: flybrain-browser
+        run: python -m unittest -v test_audit_journal.py
