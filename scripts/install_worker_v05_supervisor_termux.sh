@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 ROOT="$HOME/flybrain"
-COMMIT="cfe15dd5e1500cf0f53ec86ccb84b06ce9acd2d8"
+COMMIT="d0cee4d2052962c8ea36bbf41995377c2bdd4647"
 RAW="https://raw.githubusercontent.com/ramysaid721-sudo/termux-agent-browser/$COMMIT"
 TMP="$(mktemp -d "$ROOT/.worker-v05-supervisor-install.XXXXXX")"
 BACKUP=""
@@ -51,6 +51,7 @@ FILES=(
   "flybrain-orchestrator/test_runtime_integration.py"
   "flybrain-orchestrator/test_real_cdp_integration.py"
   "flybrain-orchestrator/test_model_gateway_http_integration.py"
+  "flybrain-orchestrator/test_full_model_browser_e2e.py"
 )
 
 for path in "${FILES[@]}"; do download "$path"; done
@@ -86,6 +87,7 @@ expected = {
 "flybrain-orchestrator/test_runtime_integration.py":"17fdff674d4197cb9e64fd2271b10188ed08fdd2",
 "flybrain-orchestrator/test_real_cdp_integration.py":"abc17ea0857e817fbe54241e37f95fc2c21728e0",
 "flybrain-orchestrator/test_model_gateway_http_integration.py":"8c5eeae48ade28cfe6422882a5a09f9b9fcfa0a8",
+"flybrain-orchestrator/test_full_model_browser_e2e.py":"ac80d0469e9a290b6f17395e63994f7b2512b68d",
 }
 for rel, sha in expected.items():
     data = (root / rel).read_bytes()
@@ -107,7 +109,8 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
   "$TMP/flybrain-orchestrator/runtime_cli.py" \
   "$TMP/flybrain-orchestrator/test_runtime_integration.py" \
   "$TMP/flybrain-orchestrator/test_real_cdp_integration.py" \
-  "$TMP/flybrain-orchestrator/test_model_gateway_http_integration.py"
+  "$TMP/flybrain-orchestrator/test_model_gateway_http_integration.py" \
+  "$TMP/flybrain-orchestrator/test_full_model_browser_e2e.py"
 (
   cd "$TMP/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
@@ -122,6 +125,7 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
   cd "$TMP/flybrain-orchestrator"
   python -m py_compile plan_gate.py test_plan_gate.py
   python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py test_runtime_integration.py test_real_cdp_integration.py test_model_gateway_http_integration.py
+  FLYBRAIN_RUN_FULL_E2E_TESTS=YES FLYBRAIN_FULL_E2E_APPROVAL=YES python -m unittest -v test_full_model_browser_e2e.py
 )
 echo "STAGING_VALIDATION: PASS"
 
@@ -164,7 +168,8 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
   "$ROOT/flybrain-orchestrator/runtime_cli.py" \
   "$ROOT/flybrain-orchestrator/test_runtime_integration.py" \
   "$ROOT/flybrain-orchestrator/test_real_cdp_integration.py" \
-  "$ROOT/flybrain-orchestrator/test_model_gateway_http_integration.py"
+  "$ROOT/flybrain-orchestrator/test_model_gateway_http_integration.py" \
+  "$ROOT/flybrain-orchestrator/test_full_model_browser_e2e.py"
 (
   cd "$ROOT/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
@@ -179,6 +184,7 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
   cd "$ROOT/flybrain-orchestrator"
   python -m py_compile plan_gate.py test_plan_gate.py
   python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py test_runtime_integration.py test_real_cdp_integration.py test_model_gateway_http_integration.py
+  FLYBRAIN_RUN_FULL_E2E_TESTS=YES FLYBRAIN_FULL_E2E_APPROVAL=YES python -m unittest -v test_full_model_browser_e2e.py
 )
 
 echo "INSTALLATION: PASS"
