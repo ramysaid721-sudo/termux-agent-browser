@@ -76,7 +76,7 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
   "$TMP/flybrain-worker/worker_cli.py" \
   "$TMP/flybrain-worker/worker_policy.py" \
   "$TMP/flybrain-worker/worker_supervisor.py" \
-  "$TMP/flybrain-browser/audit_journal.py" \\
+  "$TMP/flybrain-browser/audit_journal.py" \
   "$TMP/flybrain-orchestrator/plan_gate.py"
 (
   cd "$TMP/flybrain-worker"
@@ -127,12 +127,12 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
   "$ROOT/flybrain-worker/worker_cli.py" \
   "$ROOT/flybrain-worker/worker_policy.py" \
   "$ROOT/flybrain-worker/worker_supervisor.py" \
-  "$ROOT/flybrain-browser/audit_journal.py" \\
+  "$ROOT/flybrain-browser/audit_journal.py" \
   "$ROOT/flybrain-orchestrator/plan_gate.py"
 (
   cd "$ROOT/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
-    test_worker_supervisor.py test_worker_policy.py \\
+    test_worker_supervisor.py test_worker_policy.py \
     test_worker_supervisor_integration.py
 )
 (
