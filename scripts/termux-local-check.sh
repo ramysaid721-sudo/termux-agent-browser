@@ -6,8 +6,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-pass() { printf '[PASS] %s\\n' "$*"; }
-fail() { printf '[FAIL] %s\\n' "$*" >&2; exit 1; }
+pass() { printf '[PASS] %s\n' "$*"; }
+fail() { printf '[FAIL] %s\n' "$*" >&2; exit 1; }
 
 for file in \
   scripts/device-diagnostics.sh \
@@ -15,7 +15,8 @@ for file in \
   scripts/build-agent-browser.sh \
   services/chromium/run \
   services/chromium/finish \
-  tests/test_setup_chromium.sh
+  tests/test_setup_chromium.sh \
+  scripts/termux-local-check.sh
 do
   [ -f "$file" ] || fail "Missing expected file: $file"
   bash -n "$file" || fail "Bash syntax error: $file"
@@ -41,4 +42,4 @@ if grep -q 'rm -f' services/chromium/finish; then
 fi
 pass "Static CDP and profile safety checks"
 
-printf '\\nAll local checks passed. No packages were installed and no services were started.\\n'
+printf '\nAll local checks passed. No packages were installed and no services were started.\n'
