@@ -20,7 +20,7 @@ class RuntimeCliTests(unittest.TestCase):
             "permission": "browser_read", "session_id": "session-1",
             "step_id": "step-1", "arguments": {"target_id": "tab_7"},
             "autonomous": False, "requires_approval": True,
-            "user_goal": "Read the page\\u001b[31m now", "plan_goal": "Read one tab",
+            "user_goal": "Read the page\u001b[31m now", "plan_goal": "Read one tab",
         }
         self.assertTrue(approval(request))
         self.assertTrue(any("User goal: Read the page now" in line for line in shown))
