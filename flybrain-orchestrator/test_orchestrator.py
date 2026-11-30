@@ -33,7 +33,7 @@ class FakeBrowser:
 
 
 class OrchestratorTests(unittest.TestCase):
-    def build(self, model, browser=None, approval=True, audit=None):
+    def build(self, model, browser=None, approval=True, audit=None, max_result_chars=12000):
         events = []
         def audit_fn(event):
             if audit == "fail":
@@ -45,7 +45,7 @@ class OrchestratorTests(unittest.TestCase):
             return approval
         instance = FlyBrainOrchestrator(
             model_gateway=model, browser_tools=browser or FakeBrowser(),
-            approval_gate=gate, audit_log=audit_fn,
+            approval_gate=gate, audit_log=audit_fn, max_result_chars=max_result_chars,
         )
         return instance, events, gate_requests
 
@@ -101,7 +101,7 @@ class OrchestratorTests(unittest.TestCase):
     def test_caps_returned_tool_data(self):
         browser = FakeBrowser()
         browser.list_pages = lambda: {"ok": True, "text": "x" * 2000}
-        instance, _, _ = self.build(FakeModel(proposal()), browser)
+        instance, _, _ = self.build(FakeModel(proposal()), browser, max_result_chars=256)
         result = instance.run(goal="Inspect", session_id="s")
         self.assertEqual(result["steps"]["s1"]["result"]["status"], "result_truncated")
 
