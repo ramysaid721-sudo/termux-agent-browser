@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import stat
 import sys
 import unicodedata
@@ -43,9 +44,13 @@ def _private_directory(path: Path) -> None:
         raise RuntimeError("FlyBrain private directory owner mismatch")
 
 
+ANSI_ESCAPE_RE = re.compile(r"\\x1B(?:[@-Z\\\\-_]|\\[[0-?]*[ -/]*[@-~])")
+
+
 def _safe_console_text(value: Any, limit: int = 400) -> str:
     if not isinstance(value, str):
         return ""
+    value = ANSI_ESCAPE_RE.sub("", value)
     clean = "".join(ch for ch in value if not unicodedata.category(ch).startswith("C"))
     return clean[:limit] + ("…" if len(clean) > limit else "")
 
