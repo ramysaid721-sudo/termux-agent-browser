@@ -38,7 +38,7 @@ export PATH="$TMP/bin:$PATH"
 
 # Default/read-only plan must not install, update, or invoke apt-get when X11 repo is absent.
 bash "$ROOT/scripts/setup-chromium.sh" plan > "$TMP/plan.out"
-grep -q 'read-only package plan' "$TMP/plan.out"
+grep -q 'Chromium/CDP package plan (read-only)' "$TMP/plan.out"
 grep -q '^pkg list-installed$' "$CALL_LOG"
 if grep -Eq '^pkg (install|update)|^apt-get ' "$CALL_LOG"; then
   echo "FAIL: read-only plan attempted a package mutation or transaction simulation" >&2
