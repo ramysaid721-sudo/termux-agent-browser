@@ -32,6 +32,7 @@ FILES=(
   "flybrain-worker/worker_policy.py"
   "flybrain-worker/worker_supervisor.py"
   "flybrain-worker/test_worker_supervisor.py"
+  "flybrain-worker/test_worker_policy.py"
   "flybrain-browser/audit_journal.py"
   "flybrain-browser/test_audit_journal.py"
 )
@@ -50,6 +51,7 @@ expected = {
 "flybrain-worker/worker_policy.py":"a04f7789f8f2c9f3fa2d3960bfd1021f36cfc604",
 "flybrain-worker/worker_supervisor.py":"9ae2da23ffd7abfc5168d53b47362f92ea62f3d9",
 "flybrain-worker/test_worker_supervisor.py":"4d639517a965b8ea868fea268cb4853cbbd87dcf",
+"flybrain-worker/test_worker_policy.py":"c089dfddee696e6d75e4ad3852277f44f3bb2925",
 "flybrain-browser/audit_journal.py":"e42984fd31ba0ac036f0590bef2887439be44088",
 "flybrain-browser/test_audit_journal.py":"225adc174ad8b635bee483c438ed7b276ae376b7",
 }
