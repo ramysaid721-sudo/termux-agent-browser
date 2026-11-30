@@ -3,7 +3,7 @@
 ## Security model
 
 - The Chromium service binds CDP to `127.0.0.1` only. Do not change this to `0.0.0.0`.
-- Use the dedicated `~/.config/chromium-headless` profile created by the service. Do not point automation at your personal browser profile.
+- Use the dedicated `~/.config/flybrain-chromium` profile created by the service. Do not point automation at your personal browser profile.
 - Treat the CDP endpoint as privileged: any process that can reach it can control the browser and read its active pages.
 - Termux Chromium currently requires `--no-sandbox` in this environment. This reduces Chromium's renderer isolation. Keep the browser bound to loopback, use a separate profile, avoid opening untrusted files/downloads, and stop the service when it is not needed.
 - Do not store passwords, session cookies, API keys, or 2FA codes in repository files, shell history, screenshots, or logs.
@@ -46,9 +46,8 @@ Stop the browser when finished:
 Only attempt this after Tier 1 works and the device has adequate free memory and storage:
 
 ```bash
-pkg install -y rust git
-chmod +x scripts/build-agent-browser.sh
-./scripts/build-agent-browser.sh
+pkg install rust git
+bash scripts/build-agent-browser.sh
 agent-browser --version
 ```
 
@@ -62,7 +61,6 @@ If using Hermes Agent in the same Termux environment, configure:
 browser:
   cdp_url: http://127.0.0.1:9222
   cloud_provider: local
-  record_sessions: false
 ```
 
 The CDP endpoint is local to the phone. A ChatGPT session or another cloud agent cannot reach the phone's `localhost` automatically; a separately designed, authenticated bridge would be required. Do not expose the CDP port publicly as a workaround.
