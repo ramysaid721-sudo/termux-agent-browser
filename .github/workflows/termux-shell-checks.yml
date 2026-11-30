@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check Bash syntax
         run: |
+          bash -n scripts/device-diagnostics.sh
           bash -n scripts/setup-chromium.sh
           bash -n scripts/build-agent-browser.sh
           bash -n services/chromium/run
