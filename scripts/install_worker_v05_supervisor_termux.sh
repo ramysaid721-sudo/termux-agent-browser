@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 ROOT="$HOME/flybrain"
-COMMIT="40df5aac47d77d55835b07ce34efb302cdd48c31"
+COMMIT="3c3efbcf0477c00102dd5d7ec43dd68e1db56770"
 RAW="https://raw.githubusercontent.com/ramysaid721-sudo/termux-agent-browser/$COMMIT"
 TMP="$(mktemp -d "$ROOT/.worker-v05-supervisor-install.XXXXXX")"
 BACKUP=""
@@ -78,7 +78,7 @@ expected = {
 "flybrain-orchestrator/test_model_gateway.py":"81d2a89244492e156763017aa9488c2fb15dcd17",
 "flybrain-orchestrator/orchestrator.py":"0b8139a4b095ce7bf6cd42f2db9016cbf119f82a",
 "flybrain-orchestrator/test_orchestrator.py":"cae4ceea271e851ace6c5443ce51fa5d053f1f9d",
-"flybrain-orchestrator/runtime_cli.py":"d2a2d22e66069cebbe32182d4b5d5906d481cb3b",
+"flybrain-orchestrator/runtime_cli.py":"a960dd7b575e41d6a2d42399f35622c1513a2f9f",
 "flybrain-orchestrator/test_runtime_cli.py":"89b66c94b662745a7b11299885e267e5d8c0186b",
 }
 for rel, sha in expected.items():
