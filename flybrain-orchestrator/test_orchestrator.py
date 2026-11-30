@@ -105,6 +105,14 @@ class OrchestratorTests(unittest.TestCase):
         result = instance.run(goal="Inspect", session_id="s")
         self.assertEqual(result["steps"]["s1"]["result"]["status"], "result_truncated")
 
+    def test_rejects_adapter_result_without_success_marker(self):
+        browser = FakeBrowser()
+        browser.list_pages = lambda: {"ok": False, "error": "not trusted"}
+        instance, events, _ = self.build(FakeModel(proposal()), browser)
+        result = instance.run(goal="Inspect", session_id="s")
+        self.assertEqual(result["steps"]["s1"]["status"], "failed")
+        self.assertEqual(events[-1]["outcome"], "step_failed")
+
     def test_approval_exception_fails_closed(self):
         browser = FakeBrowser()
         instance, events, _ = self.build(FakeModel(proposal()), browser)
