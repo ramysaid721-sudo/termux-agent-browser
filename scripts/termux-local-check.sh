@@ -34,7 +34,10 @@ grep -q 'chmod 700 "$USER_DATA"' services/chromium/run ||
   fail "Dedicated profile permissions are not restricted"
 grep -q -- '--no-sandbox' services/chromium/run ||
   fail "Expected Termux Chromium launch flag is missing"
-if grep -R -- '--remote-debugging-address=0.0.0.0' scripts services >/dev/null 2>&1; then
+# Split the forbidden literal so this checker does not match itself.
+FORBIDDEN_CDP_BIND='--remote-debugging-address=0.0.'
+FORBIDDEN_CDP_BIND+='0.0'
+if grep -R -F -- "$FORBIDDEN_CDP_BIND" scripts services >/dev/null 2>&1; then
   fail "Found a non-loopback CDP bind"
 fi
 if grep -q 'rm -f' services/chromium/finish; then
