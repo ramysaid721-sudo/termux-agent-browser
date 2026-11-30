@@ -32,10 +32,11 @@ jobs:
           python -m py_compile flybrain-orchestrator/model_gateway.py
           python -m py_compile flybrain-orchestrator/orchestrator.py
           python -m py_compile flybrain-orchestrator/runtime_cli.py
+          python -m py_compile flybrain-orchestrator/test_runtime_integration.py
           python -m py_compile flybrain-browser/audit_journal.py
       - name: Run orchestrator tests
         working-directory: flybrain-orchestrator
-        run: python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py
+        run: python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py test_runtime_integration.py
       - name: Run audit journal tests
         working-directory: flybrain-browser
         run: python -m unittest -v test_audit_journal.py
