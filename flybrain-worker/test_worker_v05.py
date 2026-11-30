@@ -117,7 +117,7 @@ class WorkerV05Tests(unittest.TestCase):
         self.assertEqual(self.row("tasks")["status"],"pending")
 
     def test_default_database_path_targets_project_root(self):
-        self.assertEqual(w.DB, Path(w.__file__).resolve().parent.parent / "flybrain.db")
+        self.assertEqual(self.old_db, Path(w.__file__).resolve().parent.parent / "flybrain.db")
 
     def test_non_object_and_oversized_payload_rejected(self):
         self.add(payload=[1,2]); t=w.claim_task(worker_id="w")
