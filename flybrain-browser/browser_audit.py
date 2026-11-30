@@ -18,7 +18,7 @@ CAPABILITIES = {
 }
 OUTCOMES = {"started", "completed", "denied", "policy_error", "invalid_target", "failed"}
 TARGET_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
-TIMESTAMP_RE = re.compile(r"^\\d{4}-\\d\\d-\\d\\dT[^\\r\\n]{1,40}$")
+TIMESTAMP_RE = re.compile(r"^\d{4}-\d\d-\d\dT[^\r\n]{1,40}$")
 
 
 class BrowserAuditError(RuntimeError):
