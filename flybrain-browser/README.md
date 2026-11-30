@@ -44,23 +44,38 @@ Chromium's CDP port to a LAN or public network.
 
 ## Policy-gated tool boundary
 
-`browser_toolset.py` exposes only page listing and visible-text reading through mandatory injected policy and audit callbacks. Authorization must return the literal boolean `True`; missing callbacks, denials, policy errors, or audit failures stop execution. Audit records exclude page text, titles, URLs, and CDP endpoints. The registry declares both operations non-autonomous and keeps `execution_enabled` false until a real orchestrator supplies the policy gate and durable audit journal. See `TOOLSET_INTEGRATION.md`.
+`browser_toolset.py` exposes only page listing and visible-text reading through
+mandatory injected policy and audit callbacks. Authorization must return the
+literal boolean `True`; missing callbacks, denials, policy errors, or audit
+failures stop execution. Audit records exclude page text, titles, URLs, and CDP
+endpoints. Both operations remain non-autonomous and disabled for execution
+until a real orchestrator supplies a policy gate and durable audit journal.
+
+## Private SQLite audit journal
+
+`browser_audit.py` provides `SQLiteBrowserAuditJournal`, a callable metadata-only
+writer compatible with the browser toolset's `audit_log` callback. It stores
+only timestamp, capability ID, outcome, and an optional validated tab ID.
+Unknown fields and unrecognized capabilities/outcomes are rejected. The
+database file is created with mode 0600; the journal refuses a symlink at its
+final path. Choose a private directory owned by the Termux user.
+
+Example:
+
+    from browser_audit import SQLiteBrowserAuditJournal
+    journal = SQLiteBrowserAuditJournal(
+        "~/.config/flybrain/browser-audit.sqlite3"
+    )
+
+Do not treat the journal as a policy engine. A separate trusted orchestrator
+must still inject a session-aware policy gate that returns literal `True`
+only after explicit authorization. This journal does not enable execution.
 
 ## Tests
 
     cd flybrain-browser
-    python -m py_compile cdp_adapter.py test_cdp_adapter.py browser_toolset.py test_browser_toolset.py
-    python -m unittest -v test_cdp_adapter.py test_browser_toolset.py
+    python -m py_compile cdp_adapter.py test_cdp_adapter.py browser_toolset.py test_browser_toolset.py browser_audit.py test_browser_audit.py
+    python -m unittest -v test_cdp_adapter.py test_browser_toolset.py test_browser_audit.py
 
-Tests use mocked CDP discovery and a synthetic WebSocket client. They do not
-connect to the user's phone, launch Chromium, contact external websites, or
-modify browser state.
-
-## Next controlled milestones
-
-1. Add navigation behind an explicit destination/host policy.
-2. Add element discovery and user-approved click/fill operations.
-3. Connect these bounded actions to the FlyBrain policy gate and audit journal.
-
-Each milestone requires independent tests and policy review before it is
-enabled for autonomous operation.
+Tests use mocked CDP discovery, fake callbacks, and temporary SQLite files.
+They do not connect to Chromium, read real pages, or modify browser state.
