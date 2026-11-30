@@ -119,10 +119,10 @@ def cdp_health() -> dict:
     request = urllib.request.Request(
         CDP_URL, headers={"Accept": "application/json", "Connection": "close"}
     )
-    opener = urllib.request.build_opener(
-        urllib.request.ProxyHandler({}), NoRedirectHandler()
-    )
     try:
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}), NoRedirectHandler()
+        )
         with opener.open(request, timeout=CDP_TIMEOUT) as response:
             if response.status != 200:
                 return {"available": False, "reason": "unexpected_status"}
