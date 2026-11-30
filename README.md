@@ -138,7 +138,7 @@ curl -s http://localhost:9222/json/version
 
 ```bash
 # Install build dependencies
-pkg install -y x11-repo chromium rust nodejs-lts which
+pkg install -y x11-repo chromium termux-services rust nodejs-lts curl python
 
 # Clone this repo
 cd ~
@@ -297,25 +297,7 @@ snapshot
 Build the full agent-browser CLI on Termux for richer browser automation
 features (accessibility snapshots, element references, page diffing).
 
-### Option A: Download Pre-built Binary (Recommended)
-
-The easiest way to get agent-browser is to download the pre-built binary from
-the [releases page](https://github.com/ramysaid721-sudo/termux-agent-browser/releases):
-
-```bash
-# Download the binary
-curl -L -o agent-browser \
-  https://github.com/ramysaid721-sudo/termux-agent-browser/releases/download/v1.0.0/agent-browser-arm64-android
-
-# Make it executable and install
-chmod +x agent-browser
-mv agent-browser $PREFIX/bin/
-
-# Verify installation
-agent-browser --version
-```
-
-### Option B: Build from Source
+### Build from Source (recommended)\n\nNo pre-built release is currently published in this fork. Build locally using the checked patch and script instead.\n\n
 
 If you prefer to build from source or need to customize the build:
 
