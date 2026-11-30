@@ -4,11 +4,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+# Import the runtime host first: it adds the sibling browser package to sys.path.
+from runtime_cli import InteractiveApproval
 from audit_journal import AuditJournal
-from browser_toolset import BrowserReadOnlyToolset
+from browser_toolset import BrowserReadOnlyToolset, BrowserToolError
 from orchestrator import FlyBrainOrchestrator
 from policy_engine import BrowserPolicy
-from runtime_cli import InteractiveApproval
 
 
 class FixedModel:
@@ -86,7 +87,6 @@ class RuntimeIntegrationTests(unittest.TestCase):
                 self.assertNotIn(secret, serialized)
 
             # The one-use grant is consumed; direct replay is denied and audited.
-            from browser_toolset import BrowserToolError
             with self.assertRaises(BrowserToolError):
                 tools.read_page_text("tab_7")
             self.assertEqual(adapter_calls, ["tab_7"])
