@@ -10,7 +10,7 @@ The candidate targets the schema contract inferred from the Worker v0.4 source s
 - `events(id, task_id, event, timestamp, details)`
 - `worker_state(task_id, worker_id, lease_until, attempts, max_attempts, updated, generation)`
 
-It performs the `generation` column migration if needed. The actual `core.py` file and live database schema have not yet been independently inspected in this repository; confirm the exact local schema before installation. No claim of on-device compatibility is made.
+It performs the `generation` column migration if needed. By default, the worker resolves the shared database as `../flybrain.db` relative to this directory (the expected `~/flybrain/flybrain-worker/` layout). Set `FLYBRAIN_DB_PATH` to an explicit absolute or user-relative path when deploying elsewhere. Verify the resolved path before any live operation. The actual `core.py` file and live database schema have not yet been independently inspected in this repository; confirm the exact local schema before installation. No claim of on-device compatibility is made.
 
 ## Safety boundary
 

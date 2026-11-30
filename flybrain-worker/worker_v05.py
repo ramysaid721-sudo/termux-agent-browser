@@ -3,13 +3,13 @@ Compatible with the existing tasks/events and worker_state v0.4 schemas.
 Diagnostic jobs only; tool execution remains delegated to authorized adapters.
 """
 from __future__ import annotations
-import json, math, re, sqlite3, threading, time, uuid
+import json, math, os, re, sqlite3, threading, time, uuid
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent
-DB = ROOT / "flybrain.db"
+DB = Path(os.environ.get("FLYBRAIN_DB_PATH", str(ROOT.parent / "flybrain.db"))).expanduser().resolve()
 WORKER_ID = str(uuid.uuid4())
 SQLITE_TIMEOUT = 15
 BUSY_TIMEOUT_MS = 15000
@@ -80,7 +80,8 @@ def claim_task(lease_seconds: float = 60, worker_id: str | None = None,
     lease_seconds = _positive_finite_number(lease_seconds, "lease_seconds")
     max_attempts = _positive_int(max_attempts, "max_attempts")
     initialize_worker_schema()
-    worker_id = worker_id or WORKER_ID
+    if worker_id is None:
+        worker_id = WORKER_ID
     if not isinstance(worker_id, str) or not worker_id.strip():
         raise ValueError("worker_id must be a non-empty string")
     with session() as db:
@@ -122,6 +123,11 @@ def claim_task(lease_seconds: float = 60, worker_id: str | None = None,
         return None
 
 def renew_lease(task_id: str, worker_id: str, generation: int, lease_seconds: float = 60) -> bool:
+    if not isinstance(task_id, str) or not task_id.strip():
+        raise ValueError("task_id must be a non-empty string")
+    if not isinstance(worker_id, str) or not worker_id.strip():
+        raise ValueError("worker_id must be a non-empty string")
+    _positive_int(generation, "generation")
     lease_seconds = _positive_finite_number(lease_seconds, "lease_seconds")
     now = time.time()
     with session() as db:
@@ -136,6 +142,11 @@ def renew_lease(task_id: str, worker_id: str, generation: int, lease_seconds: fl
         return True
 
 def finish_task(task_id: str, worker_id: str, generation: int, result: Any = None, error: Any = None) -> bool:
+    if not isinstance(task_id, str) or not task_id.strip():
+        raise ValueError("task_id must be a non-empty string")
+    if not isinstance(worker_id, str) or not worker_id.strip():
+        raise ValueError("worker_id must be a non-empty string")
+    _positive_int(generation, "generation")
     now = time.time()
     status = "completed" if error is None else "failed"
     value = result if error is None else {"error": _safe_error(error)}

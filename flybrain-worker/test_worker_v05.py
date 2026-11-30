@@ -98,11 +98,26 @@ class WorkerV05Tests(unittest.TestCase):
         self.assertEqual(w.recover_tasks()["orphaned"],1)
         self.assertEqual(self.row("tasks")["status"],"failed")
 
-    def test_invalid_lease_and_attempt_inputs(self):
+    def test_invalid_lease_attempt_and_fencing_inputs(self):
         for v in (0,-1,float("nan"),float("inf"),True):
             with self.assertRaises(ValueError): w.renew_lease("x","w",1,v)
         for v in (0,-1,True,1.5):
             with self.assertRaises(ValueError): w.claim_task(max_attempts=v)
+        for generation in (0,-1,True,1.5):
+            with self.assertRaises(ValueError): w.renew_lease("t1","w",generation)
+            with self.assertRaises(ValueError): w.finish_task("t1","w",generation)
+        for task_id, worker_id in (("", "w"), ("t1", "")):
+            with self.assertRaises(ValueError): w.renew_lease(task_id,worker_id,1)
+            with self.assertRaises(ValueError): w.finish_task(task_id,worker_id,1)
+
+    def test_empty_worker_id_is_rejected_not_replaced(self):
+        self.add()
+        with self.assertRaises(ValueError):
+            w.claim_task(worker_id="")
+        self.assertEqual(self.row("tasks")["status"],"pending")
+
+    def test_default_database_path_targets_project_root(self):
+        self.assertEqual(w.DB, Path(w.__file__).resolve().parent.parent / "flybrain.db")
 
     def test_non_object_and_oversized_payload_rejected(self):
         self.add(payload=[1,2]); t=w.claim_task(worker_id="w")
