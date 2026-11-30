@@ -52,3 +52,5 @@ This probe is not yet a browser automation agent and does not replace TinyFish
 by itself. It is the verified local endpoint-discovery layer. The next browser
 milestone is a constrained page-inspection adapter, followed by allowlisted
 navigation and user-visible click/fill actions with fixture-based tests.
+
+The GitHub Actions workflow is registered on the staging base branch and runs this test suite on Python 3.12 and 3.14 for pull requests.
