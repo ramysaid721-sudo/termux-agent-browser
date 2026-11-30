@@ -101,10 +101,10 @@ rollback() {
 }
 trap 'status=$?; if [ "$status" -ne 0 ] && [ "$INSTALLED" -eq 1 ]; then rollback; echo "ROLLBACK: COMPLETE"; fi; cleanup; exit "$status"' EXIT
 
+INSTALLED=1
 for path in "${FILES[@]}"; do
   install -m 600 "$TMP/$path" "$ROOT/$path"
 done
-INSTALLED=1
 
 python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
   "$ROOT/flybrain-worker/worker_cli.py" \
