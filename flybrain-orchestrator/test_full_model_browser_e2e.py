@@ -24,7 +24,6 @@ from audit_journal import AuditJournal
 from browser_toolset import BrowserReadOnlyToolset
 from model_gateway import OpenAICompatibleModelGateway
 from orchestrator import FlyBrainOrchestrator
-from plan_gate import validate_plan
 from policy_engine import BrowserPolicy
 
 
@@ -125,6 +124,7 @@ class FullModelToBrowserE2ETests(unittest.TestCase):
                         return
                     request_payload = json.loads(self.rfile.read(length).decode("utf-8"))
                     received.append({
+                        "path": self.path,
                         "authorization": self.headers.get("Authorization"),
                         "payload": request_payload,
                     })
@@ -216,13 +216,30 @@ class FullModelToBrowserE2ETests(unittest.TestCase):
                 self.assertEqual(page_result["text"], "")
                 self.assertEqual(len(received), 2)
                 self.assertEqual(len(approval_prompts), 2)
+                self.assertTrue(all(item["path"] == "/v1/chat/completions" for item in received))
                 self.assertTrue(all(item["authorization"] is None for item in received))
                 self.assertTrue(all(
                     item["payload"]["model"] == "flybrain-full-e2e-local"
+                    and item["payload"]["temperature"] == 0
+                    and item["payload"]["response_format"] == {"type": "json_object"}
                     for item in received
                 ))
                 self.assertTrue(all(
-                    item["payload"]["response_format"] == {"type": "json_object"}
+                    [message["role"] for message in item["payload"]["messages"]]
+                    == ["system", "user"]
+                    for item in received
+                ))
+                self.assertEqual(
+                    received[0]["payload"]["messages"][1]["content"],
+                    "List the isolated local Chromium page targets",
+                )
+                self.assertEqual(
+                    received[1]["payload"]["messages"][1]["content"],
+                    "Read visible text from the isolated local Chromium tab",
+                )
+                self.assertTrue(all(
+                    "browser.chromium.list_pages" in item["payload"]["messages"][0]["content"]
+                    or "browser.chromium.read_page_text" in item["payload"]["messages"][0]["content"]
                     for item in received
                 ))
                 self.assertTrue(journal.verify())
