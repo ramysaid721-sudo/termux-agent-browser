@@ -113,11 +113,11 @@ everything automatically.
 
 ```bash
 # Install dependencies
-pkg install -y x11-repo chromium which
+pkg install -y x11-repo chromium termux-services curl python
 
 # Clone this repo
 cd ~
-git clone https://github.com/pjy010218/termux-agent-browser.git
+git clone https://github.com/ramysaid721-sudo/termux-agent-browser.git
 cd termux-agent-browser
 
 # Set up Chromium headless service
@@ -142,7 +142,7 @@ pkg install -y x11-repo chromium rust nodejs-lts which
 
 # Clone this repo
 cd ~
-git clone https://github.com/pjy010218/termux-agent-browser.git
+git clone https://github.com/ramysaid721-sudo/termux-agent-browser.git
 cd termux-agent-browser
 
 # Build agent-browser from source (takes 5-15 minutes)
@@ -300,12 +300,12 @@ features (accessibility snapshots, element references, page diffing).
 ### Option A: Download Pre-built Binary (Recommended)
 
 The easiest way to get agent-browser is to download the pre-built binary from
-the [releases page](https://github.com/pjy010218/termux-agent-browser/releases):
+the [releases page](https://github.com/ramysaid721-sudo/termux-agent-browser/releases):
 
 ```bash
 # Download the binary
 curl -L -o agent-browser \
-  https://github.com/pjy010218/termux-agent-browser/releases/download/v1.0.0/agent-browser-arm64-android
+  https://github.com/ramysaid721-sudo/termux-agent-browser/releases/download/v1.0.0/agent-browser-arm64-android
 
 # Make it executable and install
 chmod +x agent-browser
@@ -354,7 +354,7 @@ cd agent-browser
 
 ```bash
 # If you cloned this repo, apply the patch from it:
-git am /path/to/termux-agent-browser/patches/agent-browser-android.patch
+git apply /path/to/termux-agent-browser/patches/agent-browser-android.patch
 ```
 
 Or apply manually:
@@ -595,3 +595,10 @@ echo "=== CDP endpoint ===" && curl -s http://127.0.0.1:9222/json/version 2>&1 |
 ## License
 
 Apache 2.0 — see [LICENSE](LICENSE).
+
+
+## Security and installation notes
+
+Before installing, read [docs/SECURITY_AND_SETUP.md](docs/SECURITY_AND_SETUP.md). The setup script uses a dedicated Chromium profile and binds CDP to 127.0.0.1 only. Do not expose port 9222 to a LAN or public network. Termux Chromium currently requires --no-sandbox, which reduces renderer isolation; keep this browser dedicated to automation and stop it when not in use. The build script uses this fork's actual patch path and aborts if the patch conflicts with upstream instead of silently skipping it.
+
+The commands in this repository have not been executed on your phone. Installation and compatibility still require a local device check.
