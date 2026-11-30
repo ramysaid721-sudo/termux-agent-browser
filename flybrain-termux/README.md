@@ -11,6 +11,7 @@ installation and the FlyBrain orchestrator.
 - Existing executables: Python, Git, curl, SQLite CLI, OpenSSL, Chromium,
   runit/Termux service tools, and selected security utilities if present.
 - Registered capability adapters and their permission classes.
+- Declared read-only Chromium operations and their policy/audit requirements.
 - The named Chromium runit service state.
 - The local Chromium CDP identity at 127.0.0.1:9222.
 
@@ -54,7 +55,7 @@ a domain, and a permission class. Discovery does not authorize execution.
 The future orchestrator must validate target scope, arguments, timeouts,
 output limits, and approval policy before invoking an adapter.
 
-Security tools are never autonomous by default. Network and web assessments
+Browser page listing and text reading are declared in the registry but remain disabled for execution until a real policy gate and durable audit writer are supplied. Reading page text is classified as sensitive output.\n\nSecurity tools are never autonomous by default. Network and web assessments
 must be limited to authorized targets, with explicit scope and bounded settings.
 
 ## Tests
