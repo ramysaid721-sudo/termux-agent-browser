@@ -91,6 +91,32 @@ TOOL_DEFINITIONS = (
     },
 )
 
+BROWSER_OPERATION_DEFINITIONS = (
+    {
+        "id": "browser.chromium.list_pages",
+        "adapter": "flybrain-browser/browser_toolset.py",
+        "permission": "browser_read",
+        "autonomous_default": False,
+        "sensitive_output": False,
+        "execution_enabled": False,
+        "requires_policy_gate": True,
+        "requires_audit_log": True,
+        "description": "List local Chromium page targets with sanitized metadata.",
+    },
+    {
+        "id": "browser.chromium.read_page_text",
+        "adapter": "flybrain-browser/browser_toolset.py",
+        "permission": "browser_read",
+        "autonomous_default": False,
+        "sensitive_output": True,
+        "execution_enabled": False,
+        "requires_policy_gate": True,
+        "requires_audit_log": True,
+        "description": "Read bounded visible text from one explicitly selected local Chromium tab.",
+    },
+)
+
+
 PYTHON_MODULES = (
     {"id": "python.requests", "module": "requests", "domain": "http"},
     {"id": "python.beautifulsoup", "module": "bs4", "domain": "html_parsing"},
@@ -116,6 +142,11 @@ def discover_tools(which=shutil.which) -> list[dict]:
             "path": resolved[1] if resolved else None,
         })
     return discovered
+
+def discover_browser_operations() -> list[dict]:
+    """Return declarations only; these operations are not executable yet."""
+    return [dict(item) for item in BROWSER_OPERATION_DEFINITIONS]
+
 
 def discover_python_modules(find_spec=None) -> list[dict]:
     """Report Python library availability without importing or executing modules."""
