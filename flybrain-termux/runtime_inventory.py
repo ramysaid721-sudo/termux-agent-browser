@@ -169,16 +169,20 @@ def service_health() -> dict:
         directory = Path(raw_path)
         try:
             if directory.is_dir() and not directory.is_symlink():
-                names = sorted(
-                    entry.name for entry in os.scandir(directory)
-                    if entry.name and not entry.name.startswith(".")
-                )[:100]
+                with os.scandir(directory) as entries:
+                    names = sorted(
+                        entry.name for entry in entries
+                        if entry.name and not entry.name.startswith(".")
+                    )[:100]
                 service_dirs.append({
                     "path": raw_path,
                     "service_names": names,
                     "truncated": len(names) == 100,
                 })
-                candidates.extend(name for name in names if "chromium" in name.lower())
+                candidates.extend(
+                    (raw_path, name) for name in names
+                    if "chromium" in name.lower()
+                )
         except OSError:
             service_dirs.append({
                 "path": raw_path,
@@ -194,11 +198,10 @@ def service_health() -> dict:
             "chromium_headless": "unknown",
         }
 
-    env = dict(os.environ)
-    if prefix:
-        env["SVDIR"] = str(Path(prefix) / "var" / "service")
     candidate_status = []
-    for name in sorted(set(candidates))[:10]:
+    for service_root, name in candidates[:10]:
+        env = dict(os.environ)
+        env["SVDIR"] = service_root
         try:
             result = _run([sv, "status", name], timeout=3, env=env)
             output = (result.stdout + result.stderr).lower()
@@ -210,7 +213,11 @@ def service_health() -> dict:
                 state = "unknown"
         except (OSError, subprocess.TimeoutExpired):
             state = "unknown"
-        candidate_status.append({"name": name, "status": state})
+        candidate_status.append({
+            "name": name,
+            "service_directory": service_root,
+            "status": state,
+        })
 
     aggregate = (
         "running" if any(x["status"] == "running" for x in candidate_status)

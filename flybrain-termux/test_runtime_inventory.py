@@ -115,10 +115,36 @@ class RuntimeInventoryTests(unittest.TestCase):
                     with mock.patch.dict(inventory.os.environ, {"PREFIX": prefix, "HOME": prefix}):
                         result = inventory.service_health()
             self.assertEqual(result["chromium_headless"], "running")
-            self.assertEqual(result["chromium_candidates"], [{"name": "chromium", "status": "running"}])
+            self.assertEqual(result["chromium_candidates"], [{"name": "chromium", "service_directory": str(service_dir), "status": "running"}])
             self.assertIn("ssh-agent", result["service_directories"][0]["service_names"])
             self.assertEqual(run.call_args.args[0][-1], "chromium")
             self.assertEqual(run.call_args.kwargs["env"]["SVDIR"], str(service_dir))
+
+    def test_service_health_uses_home_service_directory_for_status(self):
+        with tempfile.TemporaryDirectory() as root:
+            prefix = Path(root) / "prefix"
+            home = Path(root) / "home"
+            prefix_services = prefix / "var" / "service"
+            home_services = home / ".termux" / "service"
+            prefix_services.mkdir(parents=True)
+            home_services.mkdir(parents=True)
+            (home_services / "chromium-user").mkdir()
+            completed = subprocess.CompletedProcess(
+                args=["sv", "status", "chromium-user"], returncode=0,
+                stdout="run: chromium-user: (pid 456) 8s",
+                stderr="",
+            )
+            with mock.patch.object(inventory.shutil, "which", return_value="/termux/bin/sv"):
+                with mock.patch.object(inventory, "_run", return_value=completed) as run:
+                    with mock.patch.dict(inventory.os.environ, {
+                        "PREFIX": str(prefix), "HOME": str(home)
+                    }):
+                        result = inventory.service_health()
+            self.assertEqual(result["chromium_headless"], "running")
+            self.assertEqual(result["chromium_candidates"][0]["name"], "chromium-user")
+            self.assertEqual(
+                run.call_args.kwargs["env"]["SVDIR"], str(home_services)
+            )
 
     def test_service_health_reports_no_chromium_service_without_guessing(self):
         with tempfile.TemporaryDirectory() as prefix:
