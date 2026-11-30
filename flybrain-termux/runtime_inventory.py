@@ -42,9 +42,10 @@ class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _run(command: list[str], timeout: int = 5) -> subprocess.CompletedProcess:
+def _run(command: list[str], timeout: int = 5, env: dict | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(
-        command, capture_output=True, text=True, timeout=timeout, check=False
+        command, capture_output=True, text=True, timeout=timeout, check=False,
+        env=env,
     )
 
 
@@ -157,7 +158,11 @@ def service_health() -> dict:
     if not sv:
         return {"manager_available": False, "chromium_headless": "unknown"}
     try:
-        result = _run([sv, "status", "chromium-headless"], timeout=3)
+        service_root = Path(os.environ.get("PREFIX", "")) / "var" / "service"
+        env = dict(os.environ)
+        if os.environ.get("PREFIX"):
+            env["SVDIR"] = str(service_root)
+        result = _run([sv, "status", "chromium-headless"], timeout=3, env=env)
     except (OSError, subprocess.TimeoutExpired):
         return {"manager_available": True, "chromium_headless": "unknown"}
     output = (result.stdout + result.stderr).lower()
@@ -185,6 +190,7 @@ def build_report() -> dict:
         },
         "executables": executable_inventory(),
         "registered_tools": tool_registry.discover_tools(),
+        "registered_python_modules": tool_registry.discover_python_modules(),
         "python_modules": module_inventory(),
         "packages": package_inventory(),
         "services": service_health(),
