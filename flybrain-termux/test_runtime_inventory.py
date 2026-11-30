@@ -1,5 +1,7 @@
 import json
 import subprocess
+import tempfile
+from pathlib import Path
 import unittest
 from unittest import mock
 
@@ -97,21 +99,37 @@ class RuntimeInventoryTests(unittest.TestCase):
         self.assertFalse(result["nmap"]["available"])
         self.assertEqual(result["curl"]["path"], "/termux/bin/curl")
 
-    def test_service_health_uses_termux_runit_directory(self):
-        completed = subprocess.CompletedProcess(
-            args=["sv", "status", "chromium-headless"], returncode=0,
-            stdout="run: chromium-headless: (pid 123) 4s",
-            stderr="",
-        )
-        with mock.patch.object(inventory.shutil, "which", return_value="/termux/bin/sv"):
-            with mock.patch.object(inventory, "_run", return_value=completed) as run:
-                with mock.patch.dict(inventory.os.environ, {"PREFIX": "/data/data/com.termux/files/usr"}):
-                    result = inventory.service_health()
-        self.assertEqual(result["chromium_headless"], "running")
-        self.assertEqual(
-            run.call_args.kwargs["env"]["SVDIR"],
-            "/data/data/com.termux/files/usr/var/service",
-        )
+    def test_service_health_discovers_actual_chromium_service_name(self):
+        with tempfile.TemporaryDirectory() as prefix:
+            service_dir = Path(prefix) / "var" / "service"
+            service_dir.mkdir(parents=True)
+            (service_dir / "chromium").mkdir()
+            (service_dir / "ssh-agent").mkdir()
+            completed = subprocess.CompletedProcess(
+                args=["sv", "status", "chromium"], returncode=0,
+                stdout="run: chromium: (pid 123) 4s",
+                stderr="",
+            )
+            with mock.patch.object(inventory.shutil, "which", return_value="/termux/bin/sv"):
+                with mock.patch.object(inventory, "_run", return_value=completed) as run:
+                    with mock.patch.dict(inventory.os.environ, {"PREFIX": prefix, "HOME": prefix}):
+                        result = inventory.service_health()
+            self.assertEqual(result["chromium_headless"], "running")
+            self.assertEqual(result["chromium_candidates"], [{"name": "chromium", "status": "running"}])
+            self.assertIn("ssh-agent", result["service_directories"][0]["service_names"])
+            self.assertEqual(run.call_args.args[0][-1], "chromium")
+            self.assertEqual(run.call_args.kwargs["env"]["SVDIR"], str(service_dir))
+
+    def test_service_health_reports_no_chromium_service_without_guessing(self):
+        with tempfile.TemporaryDirectory() as prefix:
+            (Path(prefix) / "var" / "service").mkdir(parents=True)
+            with mock.patch.object(inventory.shutil, "which", return_value="/termux/bin/sv"):
+                with mock.patch.object(inventory, "_run") as run:
+                    with mock.patch.dict(inventory.os.environ, {"PREFIX": prefix, "HOME": prefix}):
+                        result = inventory.service_health()
+        self.assertEqual(result["chromium_headless"], "unknown")
+        self.assertEqual(result["chromium_candidates"], [])
+        run.assert_not_called()
 
     def test_report_marks_all_operations_read_only(self):
         with mock.patch.object(inventory, "executable_inventory", return_value={}):
