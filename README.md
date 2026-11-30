@@ -297,7 +297,11 @@ snapshot
 Build the full agent-browser CLI on Termux for richer browser automation
 features (accessibility snapshots, element references, page diffing).
 
-### Build from Source (recommended)\n\nNo pre-built release is currently published in this fork. Build locally using the checked patch and script instead.\n\n
+### Build from Source (recommended)
+
+No pre-built release is currently published in this fork. Build locally using the checked patch and script instead.
+
+
 
 If you prefer to build from source or need to customize the build:
 
