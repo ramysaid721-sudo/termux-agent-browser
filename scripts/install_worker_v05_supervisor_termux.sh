@@ -74,7 +74,7 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
 (
   cd "$TMP/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
-    test_worker_supervisor.py test_worker_policy.py \\
+    test_worker_supervisor.py test_worker_policy.py \
     test_worker_supervisor_integration.py
 )
 (
