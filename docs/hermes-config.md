@@ -10,7 +10,6 @@ Add or verify the following block in `~/.hermes/config.yaml`:
 ```yaml
 browser:
   cdp_url: http://127.0.0.1:9222
-  cloud_provider: local
   inactivity_timeout: 120
   command_timeout: 30
 ```
