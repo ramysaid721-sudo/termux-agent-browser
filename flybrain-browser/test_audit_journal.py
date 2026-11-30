@@ -39,6 +39,29 @@ class AuditJournalTests(unittest.TestCase):
         journal.append({**event, "outcome": "finish_transition_accepted"})
         self.assertTrue(journal.verify())
 
+    def test_orchestrator_plan_and_step_metadata_is_supported(self):
+        journal = AuditJournal(self.path)
+        plan = {"timestamp": "2026-11-30T00:00:00+00:00",
+                "capability_id": "orchestrator.plan", "outcome": "plan_accepted"}
+        step = {"timestamp": "2026-11-30T00:00:00+00:00",
+                "capability_id": "orchestrator.step", "outcome": "step_started",
+                "step_id": "step_1"}
+        journal.append(plan)
+        journal.append(step)
+        journal.append({**step, "outcome": "step_completed"})
+        self.assertTrue(journal.verify())
+
+    def test_orchestrator_audit_rejects_sensitive_and_invalid_step_fields(self):
+        journal = AuditJournal(self.path)
+        event = {"timestamp": "2026-11-30T00:00:00+00:00",
+                 "capability_id": "orchestrator.step", "outcome": "step_started"}
+        with self.assertRaises(AuditJournalError):
+            journal.append({**event, "prompt": "private"})
+        with self.assertRaises(AuditJournalError):
+            journal.append({**event, "step_id": "../secret"})
+        with self.assertRaises(AuditJournalError):
+            journal.append({**event, "outcome": "free-form error"})
+
     def test_sensitive_or_unknown_fields_rejected(self):
         journal = AuditJournal(self.path)
         with self.assertRaises(AuditJournalError):
