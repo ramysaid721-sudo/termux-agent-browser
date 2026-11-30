@@ -85,8 +85,8 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
   "$TMP/flybrain-worker/worker_policy.py" \
   "$TMP/flybrain-worker/worker_supervisor.py" \
   "$TMP/flybrain-browser/audit_journal.py" \
-  "$TMP/flybrain-orchestrator/plan_gate.py" \\
-  "$TMP/flybrain-orchestrator/model_gateway.py" \\
+  "$TMP/flybrain-orchestrator/plan_gate.py" \
+  "$TMP/flybrain-orchestrator/model_gateway.py" \
   "$TMP/flybrain-orchestrator/orchestrator.py"
 (
   cd "$TMP/flybrain-worker"
@@ -138,8 +138,8 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
   "$ROOT/flybrain-worker/worker_policy.py" \
   "$ROOT/flybrain-worker/worker_supervisor.py" \
   "$ROOT/flybrain-browser/audit_journal.py" \
-  "$ROOT/flybrain-orchestrator/plan_gate.py" \\
-  "$ROOT/flybrain-orchestrator/model_gateway.py" \\
+  "$ROOT/flybrain-orchestrator/plan_gate.py" \
+  "$ROOT/flybrain-orchestrator/model_gateway.py" \
   "$ROOT/flybrain-orchestrator/orchestrator.py"
 (
   cd "$ROOT/flybrain-worker"
