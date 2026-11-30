@@ -20,7 +20,7 @@ ALLOWED_CAPABILITIES = frozenset({
 })
 ALLOWED_OUTCOMES = frozenset({
     "started", "completed", "failed", "denied", "policy_error", "invalid_target",
-    "timed_out", "no_task_or_rejected", "output_limit_exceeded"
+    "timed_out", "no_task_or_rejected", "output_limit_exceeded",\n    "finish_transition_accepted"
 })
 TARGET_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 MAX_EVENT_BYTES = 4096
