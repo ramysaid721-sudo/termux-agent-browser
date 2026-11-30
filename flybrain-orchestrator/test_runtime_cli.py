@@ -138,5 +138,10 @@ class RuntimeCliTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             build_parser().parse_args(["--goal", "private text", "--confirm-model-transfer"])
 
+    def test_read_goal_rejects_keyboard_interrupt(self):
+        def interrupted(_):
+            raise KeyboardInterrupt()
+        self.assertIsNone(read_goal(input_fn=interrupted))
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
