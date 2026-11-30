@@ -6,6 +6,7 @@ Browser actions remain loopback-only and independently policy-gated.
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
 import re
@@ -13,6 +14,7 @@ import stat
 import sys
 import unicodedata
 import uuid
+import warnings
 from pathlib import Path
 from typing import Any, Callable
 
@@ -131,14 +133,33 @@ def confirm_model_transfer(
         return False
 
 
+def read_goal(*, input_fn: Callable[[str], str] | None = None) -> str | None:
+    """Read a bounded task goal without echoing it or placing it in argv."""
+    try:
+        if input_fn is None:
+            # Treat getpass fallback warnings as failure: never silently echo a goal.
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", getpass.GetPassWarning)
+                value = getpass.getpass("Task goal (input hidden): ")
+        else:
+            value = input_fn("Task goal (input hidden): ")
+    except (EOFError, KeyboardInterrupt, getpass.GetPassWarning):
+        return None
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    if not value or len(value) > 4000:
+        return None
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Run one explicitly approved FlyBrain read-only browser plan."
     )
-    parser.add_argument("--goal", required=True, help="Task goal sent to the configured model endpoint")
     parser.add_argument(
         "--confirm-model-transfer", action="store_true",
-        help="Acknowledge that --goal will be sent to FLYBRAIN_MODEL_BASE_URL",
+        help="Acknowledge that the hidden task goal will be sent to the displayed model endpoint",
     )
     return parser
 
@@ -153,6 +174,10 @@ def main(argv: list[str] | None = None) -> int:
         gateway = OpenAICompatibleModelGateway()
         if not confirm_model_transfer(gateway):
             print("MODEL_TRANSFER: NOT_AUTHORIZED")
+            return 2
+        goal = read_goal()
+        if goal is None:
+            print("GOAL_INPUT: NOT_ACCEPTED")
             return 2
 
         private_root = Path.home() / ".flybrain"
@@ -174,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
             approval_gate=approval,
             audit_log=journal,
         )
-        result = agent.run(goal=args.goal, session_id=session_id)
+        result = agent.run(goal=goal, session_id=session_id)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         print("AUDIT_CHAIN_VALID: " + ("YES" if journal.verify() else "NO"))
         return 0 if result["status"] == "completed" else 1
