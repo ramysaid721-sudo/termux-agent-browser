@@ -117,8 +117,7 @@ bash scripts/setup-chromium.sh stop
 # Hermes persistent CDP config (optional):
 # browser:
 #   cdp_url: http://127.0.0.1:9222
-#   cloud_provider: local
-```
+# ```
 
 ### Full Setup (Tier 2: agent-browser with richer features)
 
@@ -141,9 +140,7 @@ curl --fail --silent http://127.0.0.1:9222/json/version
 # Add to ~/.hermes/config.yaml:
 # browser:
 #   cdp_url: http://127.0.0.1:9222
-#   engine: auto
-#   cloud_provider: local
-```
+# # ```
 
 ### What Gets Installed
 
@@ -229,7 +226,7 @@ A successful response returns JSON with browser version info:
 {
   "Browser": "Chromium/149.0.7827.102",
   "Protocol-Version": "1.3",
-  "webSocketDebuggerUrl": "ws://localhost:9222/devtools/browser/..."
+  "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/browser/..."
 }
 ```
 
@@ -243,7 +240,6 @@ Open `~/.hermes/config.yaml` and verify or add the following:
 ```yaml
 browser:
   cdp_url: http://127.0.0.1:9222
-  cloud_provider: local
   inactivity_timeout: 120
   command_timeout: 30
 ```
@@ -359,7 +355,7 @@ for full CLI usage.
 The file [docs/hermes-config.md](docs/hermes-config.md) covers:
 
 - Full Hermes config YAML reference
-- Key field explanations (`cdp_url`, `engine`, `cloud_provider`, etc.)
+- Key field explanations (`cdp_url`, `command_timeout`, and `inactivity_timeout`)
 - Starting Chrome/Chromium with CDP on different platforms
 - Applying config changes (CLI session vs. Gateway)
 - Diagnostic commands (`hermes doctor`, `hermes config check`, CDP curl test)
@@ -371,7 +367,6 @@ The only field you must set for local CDP browser automation is:
 ```yaml
 browser:
   cdp_url: http://127.0.0.1:9222
-  cloud_provider: local
 ```
 
 Hermes reads its config at startup. After editing `~/.hermes/config.yaml`,
