@@ -1,4 +1,4 @@
-"""Append-only, hash-chained SQLite audit journal for FlyBrain browser metadata."""
+"""Append-only, hash-chained SQLite audit journal for FlyBrain operation metadata."""
 from __future__ import annotations
 
 import datetime as dt
@@ -15,10 +15,12 @@ from typing import Mapping
 GENESIS = "0" * 64
 ALLOWED_FIELDS = frozenset({"timestamp", "capability_id", "outcome", "target_id"})
 ALLOWED_CAPABILITIES = frozenset({
-    "browser.chromium.list_pages", "browser.chromium.read_page_text"
+    "browser.chromium.list_pages", "browser.chromium.read_page_text",
+    "worker.v05.run_once"
 })
 ALLOWED_OUTCOMES = frozenset({
-    "started", "completed", "failed", "denied", "policy_error", "invalid_target"
+    "started", "completed", "failed", "denied", "policy_error", "invalid_target",
+    "timed_out", "no_task_or_rejected"
 })
 TARGET_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 MAX_EVENT_BYTES = 4096
