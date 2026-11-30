@@ -154,25 +154,77 @@ def cdp_health() -> dict:
 
 
 def service_health() -> dict:
+    """Discover runit service names and inspect Chromium candidates read-only."""
     sv = shutil.which("sv")
+    prefix = os.environ.get("PREFIX", "")
+    home = os.environ.get("HOME", "")
+    candidates = []
+    service_dirs = []
+    for raw_path in (
+        str(Path(prefix) / "var" / "service") if prefix else "",
+        str(Path(home) / ".termux" / "service") if home else "",
+    ):
+        if not raw_path:
+            continue
+        directory = Path(raw_path)
+        try:
+            if directory.is_dir() and not directory.is_symlink():
+                names = sorted(
+                    entry.name for entry in os.scandir(directory)
+                    if entry.name and not entry.name.startswith(".")
+                )[:100]
+                service_dirs.append({
+                    "path": raw_path,
+                    "service_names": names,
+                    "truncated": len(names) == 100,
+                })
+                candidates.extend(name for name in names if "chromium" in name.lower())
+        except OSError:
+            service_dirs.append({
+                "path": raw_path,
+                "service_names": [],
+                "unreadable": True,
+            })
+
     if not sv:
-        return {"manager_available": False, "chromium_headless": "unknown"}
-    try:
-        service_root = Path(os.environ.get("PREFIX", "")) / "var" / "service"
-        env = dict(os.environ)
-        if os.environ.get("PREFIX"):
-            env["SVDIR"] = str(service_root)
-        result = _run([sv, "status", "chromium-headless"], timeout=3, env=env)
-    except (OSError, subprocess.TimeoutExpired):
-        return {"manager_available": True, "chromium_headless": "unknown"}
-    output = (result.stdout + result.stderr).lower()
-    if "run:" in output:
-        state = "running"
-    elif "down:" in output or result.returncode != 0:
-        state = "not_running"
-    else:
-        state = "unknown"
-    return {"manager_available": True, "chromium_headless": state}
+        return {
+            "manager_available": False,
+            "service_directories": service_dirs,
+            "chromium_candidates": [],
+            "chromium_headless": "unknown",
+        }
+
+    env = dict(os.environ)
+    if prefix:
+        env["SVDIR"] = str(Path(prefix) / "var" / "service")
+    candidate_status = []
+    for name in sorted(set(candidates))[:10]:
+        try:
+            result = _run([sv, "status", name], timeout=3, env=env)
+            output = (result.stdout + result.stderr).lower()
+            if "run:" in output:
+                state = "running"
+            elif "down:" in output or result.returncode != 0:
+                state = "not_running"
+            else:
+                state = "unknown"
+        except (OSError, subprocess.TimeoutExpired):
+            state = "unknown"
+        candidate_status.append({"name": name, "status": state})
+
+    aggregate = (
+        "running" if any(x["status"] == "running" for x in candidate_status)
+        else "not_running" if candidate_status and all(
+            x["status"] == "not_running" for x in candidate_status
+        )
+        else "unknown"
+    )
+    return {
+        "manager_available": True,
+        "service_directories": service_dirs,
+        "chromium_candidates": candidate_status,
+        "chromium_headless": aggregate,
+    }
 
 
 def build_report() -> dict:
