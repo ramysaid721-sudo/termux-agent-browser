@@ -51,8 +51,12 @@ def load_or_create_token() -> str:
             raise RuntimeError("Cannot inspect Bridge token file") from exc
         if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
             raise RuntimeError("Refusing non-regular Bridge token file")
-        if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
-            raise RuntimeError("Bridge token file owner or permissions are unsafe")
+        if (
+            info.st_uid != os.getuid()
+            or stat.S_IMODE(info.st_mode) != 0o600
+            or info.st_nlink != 1
+        ):
+            raise RuntimeError("Bridge token file owner, permissions, or links are unsafe")
         token = TOKEN_FILE.read_text(encoding="utf-8").strip()
         if len(token) < 40:
             raise RuntimeError("Refusing weak Bridge token")
@@ -63,6 +67,7 @@ def load_or_create_token() -> str:
     if hasattr(os, "O_NOFOLLOW"):
         flags |= os.O_NOFOLLOW
     fd = os.open(TOKEN_FILE, flags, 0o600)
+    os.fchmod(fd, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as stream:
         stream.write(token + "\n")
     return token
