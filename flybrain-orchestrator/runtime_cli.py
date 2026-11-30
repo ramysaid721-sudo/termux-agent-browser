@@ -10,6 +10,7 @@ import json
 import os
 import stat
 import sys
+import unicodedata
 import uuid
 from pathlib import Path
 from typing import Any, Callable
@@ -42,6 +43,13 @@ def _private_directory(path: Path) -> None:
         raise RuntimeError("FlyBrain private directory owner mismatch")
 
 
+def _safe_console_text(value: Any, limit: int = 400) -> str:
+    if not isinstance(value, str):
+        return ""
+    clean = "".join(ch for ch in value if not unicodedata.category(ch).startswith("C"))
+    return clean[:limit] + ("…" if len(clean) > limit else "")
+
+
 class InteractiveApproval:
     """Prompt for exact step approval, then issue a one-use browser grant."""
 
@@ -60,6 +68,7 @@ class InteractiveApproval:
                 or not isinstance(session_id, str) or not session_id
                 or not isinstance(step_id, str) or not step_id
                 or not isinstance(arguments, dict)
+                or request.get("permission") != "browser_read"
                 or request.get("autonomous") is not False
                 or request.get("requires_approval") is not True):
             return False
@@ -71,10 +80,12 @@ class InteractiveApproval:
             target_ids.add(target_id)
         self.output_fn("")
         self.output_fn("FlyBrain requests one read-only browser operation:")
-        self.output_fn("  Step: " + step_id)
+        self.output_fn("  User goal: " + _safe_console_text(request.get("user_goal", "")))
+        self.output_fn("  Proposed plan goal: " + _safe_console_text(request.get("plan_goal", "")))
+        self.output_fn("  Step: " + _safe_console_text(step_id, 64))
         self.output_fn("  Capability: " + capability)
         if target_ids:
-            self.output_fn("  Browser target: " + next(iter(target_ids)))
+            self.output_fn("  Browser target: " + _safe_console_text(next(iter(target_ids)), 128))
         answer = self.input_fn("Approve this exact operation? Type YES: ")
         if answer != "YES":
             return False
