@@ -38,9 +38,11 @@ class PlanGateTests(unittest.TestCase):
         )])
         self.assertEqual(plan.steps[0].arguments["target_id"], "tab_123")
 
-    def test_accepts_worker_run_once_contract(self):
-        plan = self.valid([step(capability="worker.v05.run_once")])
-        self.assertEqual(plan.steps[0].permission, "worker_execute")
+    def test_rejects_unscoped_worker_run_once(self):
+        # A generic run-once can claim any pending queue task; model plans
+        # must not invoke it without a task-scoped authorization contract.
+        with self.assertRaises(PlanValidationError):
+            self.valid([step(capability="worker.v05.run_once")])
 
     def test_rejects_unknown_capability(self):
         with self.assertRaises(PlanValidationError):
