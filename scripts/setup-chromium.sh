@@ -28,8 +28,9 @@ install_dependencies() {
 }
 
 install_service_link() {
-  [ -x "${SERVICE_SOURCE}/run" ] || die "Missing service run file: ${SERVICE_SOURCE}/run"
-  [ -x "${SERVICE_SOURCE}/finish" ] || die "Missing service finish file: ${SERVICE_SOURCE}/finish"
+  [ -f "${SERVICE_SOURCE}/run" ] || die "Missing service run file: ${SERVICE_SOURCE}/run"
+  [ -f "${SERVICE_SOURCE}/finish" ] || die "Missing service finish file: ${SERVICE_SOURCE}/finish"
+  chmod +x "${SERVICE_SOURCE}/run" "${SERVICE_SOURCE}/finish"
   mkdir -p "$SERVICE_ROOT"
 
   if [ -L "$SERVICE_LINK" ]; then
