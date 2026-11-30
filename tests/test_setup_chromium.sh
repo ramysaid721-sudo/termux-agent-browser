@@ -12,15 +12,14 @@ cat > "$TMP/bin/pkg" <<'PKG'
 printf 'pkg %s\n' "$*" >> "$CALL_LOG"
 case "${1:-}" in
   list-installed)
-    # Simulate a device where x11-repo is not yet enabled.
-    printf 'termux-tools/1.0\n'
+    if [ "${X11_ENABLED:-0}" = "1" ]; then
+      printf 'x11-repo/1.0\n'
+    else
+      printf 'termux-tools/1.0\n'
+    fi
     ;;
-  install|update)
-    exit 0
-    ;;
-  *)
-    exit 2
-    ;;
+  install|update) exit 0 ;;
+  *) exit 2 ;;
 esac
 PKG
 
@@ -46,14 +45,40 @@ if grep -Eq '^pkg (install|update)|^apt-get ' "$CALL_LOG"; then
   exit 1
 fi
 
-# Explicit install must stop at the confirmation gate unless the exact word INSTALL is entered.
+# Declining the separate X11-repo gate must not mutate packages.
 : > "$CALL_LOG"
-if printf 'NO\n' | bash "$ROOT/scripts/setup-chromium.sh" install > "$TMP/install.out" 2>&1; then
-  echo "FAIL: installation continued after a negative confirmation" >&2
+if printf 'NO\n' | bash "$ROOT/scripts/setup-chromium.sh" install > "$TMP/no-x11.out" 2>&1; then
+  echo "FAIL: X11 repository setup continued after negative confirmation" >&2
+  exit 1
+fi
+if grep -Eq '^pkg (install|update)|^apt-get ' "$CALL_LOG"; then
+  echo "FAIL: X11 repository was modified without INSTALL_X11 confirmation" >&2
+  exit 1
+fi
+
+# Explicitly enabling X11 may install only x11-repo; Chromium must wait for a later plan and approval.
+: > "$CALL_LOG"
+if printf 'INSTALL_X11\n' | bash "$ROOT/scripts/setup-chromium.sh" install > "$TMP/x11.out" 2>&1; then
+  :
+else
+  echo "FAIL: X11 setup should finish after enabling the repository" >&2
   exit 1
 fi
 grep -q '^pkg install x11-repo$' "$CALL_LOG"
 grep -q '^pkg update$' "$CALL_LOG"
+if grep -q '^pkg install chromium ' "$CALL_LOG"; then
+  echo "FAIL: Chromium was installed before its transaction was reviewed" >&2
+  exit 1
+fi
+grep -q 'No Chromium or service package has been installed' "$TMP/x11.out"
+
+# With X11 enabled, declining the final transaction must not install Chromium.
+export X11_ENABLED=1
+: > "$CALL_LOG"
+if printf 'NO\n' | bash "$ROOT/scripts/setup-chromium.sh" install > "$TMP/no-chromium.out" 2>&1; then
+  echo "FAIL: Chromium install continued after negative confirmation" >&2
+  exit 1
+fi
 grep -q '^apt-get -s install chromium termux-services curl$' "$CALL_LOG"
 if grep -q '^pkg install chromium ' "$CALL_LOG"; then
   echo "FAIL: Chromium was installed without explicit INSTALL confirmation" >&2
@@ -62,4 +87,4 @@ fi
 [ ! -e "$PREFIX/var/service/flybrain-browser" ] ||
   { echo "FAIL: service files were created after cancelled installation" >&2; exit 1; }
 
-echo "PASS: read-only plan and explicit-install confirmation gate"
+echo "PASS: read-only plan, separate X11 gate, and explicit Chromium confirmation"
