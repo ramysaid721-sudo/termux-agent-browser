@@ -55,7 +55,7 @@ expected = {
 }
 for rel, sha in expected.items():
     data = (root / rel).read_bytes()
-    blob = b"blob " + str(len(data)).encode() + b"\\0" + data
+    blob = b"blob " + str(len(data)).encode() + bytes([0]) + data
     actual = hashlib.sha1(blob).hexdigest()
     if actual != sha:
         raise SystemExit(f"CONTENT_VERIFICATION_FAILED: {rel}")
