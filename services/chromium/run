@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: MIT
 #
 # runit run script for Chromium headless CDP service.
-# Run this via: ln -s .../services/chromium $PREFIX/var/service/
+# Copied into the dedicated $PREFIX/var/service/flybrain-browser/chromium-headless root.
 #
 # Starts chromium-browser with Chrome DevTools Protocol (CDP) enabled
 # on a configurable port so browser automation tools can connect.
 #
 # Environment variables (all optional):
 #   CHROMIUM_PORT   CDP port (default: 9222)
-#   CHROMIUM_USER   Path to user data dir  (default: $HOME/.config/chromium-headless)
+#   CHROMIUM_USER   Path to user data dir  (default: $HOME/.config/flybrain-chromium)
 #   SVLOGD          Log directory for svlogd (default: ./log/main)
 
 set -euo pipefail
@@ -17,7 +17,7 @@ set -euo pipefail
 # ---------- config defaults ----------
 PORT="${CHROMIUM_PORT:-9222}"
 HOST="127.0.0.1"
-USER_DATA="${CHROMIUM_USER:-${HOME}/.config/chromium-headless}"
+USER_DATA="${CHROMIUM_USER:-${HOME}/.config/flybrain-chromium}"
 
 # ---------- guard: is chromium-browser installed? ----------
 if ! command -v chromium-browser >/dev/null 2>&1; then
