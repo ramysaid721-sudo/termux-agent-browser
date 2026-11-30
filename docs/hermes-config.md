@@ -9,7 +9,7 @@ Add or verify the following block in `~/.hermes/config.yaml`:
 
 ```yaml
 browser:
-  cdp_url: http://localhost:9222
+  cdp_url: http://127.0.0.1:9222
   inactivity_timeout: 120
   command_timeout: 30
   record_sessions: false
@@ -33,7 +33,7 @@ browser:
 
 | Field | Value | Purpose |
 |---|---|---|
-| `browser.cdp_url` | `http://localhost:9222` | Chrome DevTools Protocol endpoint — Hermes connects to an existing Chrome/Chromium instance here for browser automation (navigate, click, type, scroll, screenshot). |
+| `browser.cdp_url` | `http://127.0.0.1:9222` | Chrome DevTools Protocol endpoint — Hermes connects to an existing Chrome/Chromium instance here for browser automation (navigate, click, type, scroll, screenshot). |
 | `browser.engine` | `auto` | Automatically selects the best available browser backend (local CDP / Camofox cloud / Browserbase). |
 | `browser.auto_local_for_private_urls` | `true` | Routes `localhost`, `127.0.0.1`, and private-network URLs through the local CDP connection instead of a cloud browser — required for accessing local dev servers. |
 | `browser.allow_private_urls` | `false` | When `false`, Hermes refuses to navigate to private/local addresses as a safety guard. Keep `false` unless you explicitly need it. |
@@ -47,7 +47,7 @@ browser:
 
 **On Linux (including Termux):**
 ```bash
-google-chrome --remote-debugging-port=9222 --remote-debugging-address=0.0.0.0 &
+google-chrome --remote-debugging-port=9222 --remote-debugging-address=127.0.0.1 &
 ```
 
 **On macOS:**
@@ -63,7 +63,7 @@ google-chrome --remote-debugging-port=9222 --remote-debugging-address=0.0.0.0 &
 ### Step 2 — Verify CDP is accessible
 
 ```bash
-curl http://localhost:9222/json/version
+curl http://127.0.0.1:9222/json/version
 ```
 
 A successful response returns JSON with browser version info. If the
@@ -117,5 +117,10 @@ hermes config edit
 hermes doctor
 
 # CDP connectivity test
-curl -s http://localhost:9222/json/version | python3 -m json.tool
+curl -s http://127.0.0.1:9222/json/version | python3 -m json.tool
 ```
+
+
+## Security note
+
+CDP is a privileged control interface. Bind it to loopback (127.0.0.1) only and use a dedicated automation profile. Never expose port 9222 to a LAN, public tunnel, or untrusted process. See [SECURITY_AND_SETUP.md](SECURITY_AND_SETUP.md).
