@@ -19,12 +19,6 @@ STEP_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 # Capability definitions are deliberately narrow. Discovery of a tool does
 # not make it executable; these are planning contracts, not runtime grants.
 CAPABILITIES = {
-    "worker.v05.run_once": {
-        "permission": "worker_execute",
-        "arguments": frozenset(),
-        "required": frozenset(),
-        "autonomous": False,
-    },
     "browser.chromium.list_pages": {
         "permission": "browser_read",
         "arguments": frozenset(),
@@ -94,7 +88,6 @@ def _validate_json_value(value: Any, *, depth: int = 0) -> None:
 
 
 def _topological_order(steps: tuple[PlanStep, ...]) -> tuple[str, ...]:
-    by_id = {step.step_id: step for step in steps}
     pending = {step.step_id: set(step.depends_on) for step in steps}
     ordered: list[str] = []
     while pending:
