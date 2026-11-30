@@ -109,6 +109,28 @@ class InteractiveApproval:
         return True
 
 
+def confirm_model_transfer(
+    gateway: OpenAICompatibleModelGateway,
+    *,
+    input_fn: Callable[[str], str] = input,
+    output_fn: Callable[[str], None] = print,
+) -> bool:
+    """Show the exact configured model destination before sending the task goal."""
+    endpoint = _safe_console_text(gateway.base_url, 512)
+    model = _safe_console_text(gateway.model, 256)
+    if not endpoint or not model:
+        return False
+    output_fn("")
+    output_fn("Model request destination:")
+    output_fn("  Endpoint: " + endpoint)
+    output_fn("  Model: " + model)
+    output_fn("The task goal will be sent to this endpoint. API credentials are not displayed.")
+    try:
+        return input_fn("Continue with this model transfer? Type YES: ") == "YES"
+    except (EOFError, KeyboardInterrupt):
+        return False
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Run one explicitly approved FlyBrain read-only browser plan."
@@ -127,9 +149,14 @@ def main(argv: list[str] | None = None) -> int:
         print("Refusing model request: rerun with --confirm-model-transfer after reviewing the configured endpoint.")
         return 2
 
-    private_root = Path.home() / ".flybrain"
-    audit_dir = private_root / "audit"
     try:
+        gateway = OpenAICompatibleModelGateway()
+        if not confirm_model_transfer(gateway):
+            print("MODEL_TRANSFER: NOT_AUTHORIZED")
+            return 2
+
+        private_root = Path.home() / ".flybrain"
+        audit_dir = private_root / "audit"
         _private_directory(private_root)
         _private_directory(audit_dir)
         journal = AuditJournal(audit_dir / "events.sqlite3")
@@ -140,7 +167,6 @@ def main(argv: list[str] | None = None) -> int:
             policy_gate=browser_policy,
             audit_log=journal,
         )
-        gateway = OpenAICompatibleModelGateway()
         approval = InteractiveApproval(policy=browser_policy)
         agent = FlyBrainOrchestrator(
             model_gateway=gateway,
