@@ -26,7 +26,7 @@ bash scripts/setup-chromium.sh plan
 bash scripts/setup-chromium.sh install
 ```
 
-The default script action is a read-only plan. The explicit install action enables the official Termux X11 repository, refreshes APT metadata, shows a simulated dependency transaction, and requires the literal confirmation `INSTALL` before installing Chromium and termux-services. It places the Chromium service under a dedicated runsvdir root so starting it does not start unrelated Termux services.
+The default script action is a read-only plan. If X11 is absent, the explicit install action first asks for `INSTALL_X11` before installing only the repository metadata package and refreshing APT. It then stops. Rerun the read-only plan to inspect the actual Chromium transaction, then rerun install and type `INSTALL` before Chromium and termux-services are installed. The service runs under a dedicated runsvdir root, so it does not start unrelated Termux services.
 
 Verify:
 
@@ -63,7 +63,7 @@ browser:
   cloud_provider: local
 ```
 
-The CDP endpoint is local to the phone. A ChatGPT session or another cloud agent cannot reach the phone's `localhost` automatically; a separately designed, authenticated bridge would be required. Do not expose the CDP port publicly as a workaround.
+The CDP endpoint is local to the phone. A ChatGPT session or another cloud agent cannot reach the phone's `127.0.0.1` automatically; a separately designed, authenticated outbound bridge would be required. Do not expose the CDP port publicly as a workaround.
 
 ## Limitations
 
