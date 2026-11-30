@@ -13,7 +13,7 @@ class PolicyTests(unittest.TestCase):
     def test_exact_session_capability_and_target_required(self):
         policy = BrowserPolicy()
         policy.grant(approval_id="a1", session_id="s1",
-                     capabilities={READ_PAGE_TEXT}, target_ids={"tab_1"})
+                     capabilities={READ_PAGE_TEXT}, target_ids={"tab_1"}, max_uses=1)
         base = {"capability_id": READ_PAGE_TEXT, "permission": "browser_read",
                 "autonomous": False, "session_id": "s1"}
         self.assertFalse(policy({**base, "target_id": "tab_2"}))
@@ -31,15 +31,13 @@ class PolicyTests(unittest.TestCase):
         self.assertTrue(policy(req))
         now[0] = 1003.0
         self.assertFalse(policy(req))
-        policy.grant(approval_id="b", session_id="s",
-                     capabilities={LIST_PAGES})
+        policy.grant(approval_id="b", session_id="s", capabilities={LIST_PAGES})
         self.assertTrue(policy.revoke("b"))
         self.assertFalse(policy(req))
 
     def test_rejects_autonomous_and_unknown_capabilities(self):
         policy = BrowserPolicy()
-        policy.grant(approval_id="a", session_id="s",
-                     capabilities={LIST_PAGES})
+        policy.grant(approval_id="a", session_id="s", capabilities={LIST_PAGES})
         req = {"capability_id": LIST_PAGES, "permission": "browser_read",
                "autonomous": True, "session_id": "s"}
         self.assertFalse(policy(req))
@@ -50,11 +48,13 @@ class PolicyTests(unittest.TestCase):
     def test_invalid_grants_rejected(self):
         policy = BrowserPolicy()
         with self.assertRaises(ValueError):
-            policy.grant(approval_id="a", session_id="s",
-                         capabilities={READ_PAGE_TEXT})
+            policy.grant(approval_id="a", session_id="s", capabilities={READ_PAGE_TEXT})
         with self.assertRaises(ValueError):
             policy.grant(approval_id="a", session_id="s",
                          capabilities={LIST_PAGES}, ttl_seconds=9999)
+        with self.assertRaises(ValueError):
+            policy.grant(approval_id="a", session_id="s",
+                         capabilities={READ_PAGE_TEXT}, target_ids="../cookies")
 
 
 if __name__ == "__main__":
