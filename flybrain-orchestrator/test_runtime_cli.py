@@ -1,6 +1,7 @@
+import getpass
 import unittest
 
-from runtime_cli import InteractiveApproval, confirm_model_transfer
+from runtime_cli import InteractiveApproval, confirm_model_transfer, read_goal, build_parser
 
 
 class FakePolicy:
@@ -114,6 +115,33 @@ class RuntimeCliTests(unittest.TestCase):
         joined = "\n".join(shown)
         self.assertNotIn("\x1b", joined)
         self.assertIn("https://models.example/private", joined)
+
+
+    def test_read_goal_uses_hidden_input_and_strips_whitespace(self):
+        prompts = []
+        goal = read_goal(input_fn=lambda prompt: (prompts.append(prompt) or "  summarize this page  "))
+        self.assertEqual(goal, "summarize this page")
+        self.assertEqual(prompts, ["Task goal (input hidden): "])
+
+    def test_read_goal_rejects_empty_input(self):
+        self.assertIsNone(read_goal(input_fn=lambda _: "   "))
+
+    def test_read_goal_rejects_goal_over_limit(self):
+        self.assertIsNone(read_goal(input_fn=lambda _: "x" * 4001))
+
+    def test_read_goal_fails_closed_when_hidden_input_is_unavailable(self):
+        def no_hidden_tty(_):
+            raise getpass.GetPassWarning("no controlling terminal")
+        self.assertIsNone(read_goal(input_fn=no_hidden_tty))
+
+    def test_cli_does_not_accept_goal_as_command_line_argument(self):
+        with self.assertRaises(SystemExit):
+            build_parser().parse_args(["--goal", "private text", "--confirm-model-transfer"])
+
+    def test_read_goal_rejects_keyboard_interrupt(self):
+        def interrupted(_):
+            raise KeyboardInterrupt()
+        self.assertIsNone(read_goal(input_fn=interrupted))
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

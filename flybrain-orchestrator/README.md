@@ -26,7 +26,7 @@ explicit `--confirm-model-transfer` flag and then displays the configured
 model endpoint and model name before asking for the exact word `YES`. The
 task goal is not sent unless that second confirmation is accepted. API keys
 are never displayed. A non-interactive or closed input stream fails closed.
-After model-transfer consent, it creates a private audit directory under
+After model-transfer consent, it prompts for the task goal using hidden terminal input; the goal is not accepted as a command-line argument. If a non-echoing terminal is unavailable, input fails closed. It then creates a private audit directory under
 `~/.flybrain/audit`, generates a host-side session ID, and prompts with the
 exact capability and target before every browser action. Only typing the exact
 word `YES` grants a one-use, 90-second, session-scoped BrowserPolicy approval.
@@ -35,13 +35,15 @@ Example after configuring the model environment:
 
 ```bash
 cd ~/flybrain/flybrain-orchestrator
-python runtime_cli.py --goal "List the open local Chromium tabs" --confirm-model-transfer
+python runtime_cli.py --confirm-model-transfer
 ```
 
 The CLI first prints the resolved endpoint (including its API path) and model
-identifier, then asks for a separate exact `YES` confirmation. Review that
-destination before authorizing transfer. If confirmation is declined or stdin
-is unavailable, no model request is made.
+identifier, then asks for a separate exact `YES` confirmation. After consent,
+it reads the task goal through a non-echoing terminal prompt. Goals are never
+passed in command arguments, avoiding shell-history and process-list exposure.
+If the destination is declined, the terminal cannot provide hidden input, or
+the goal is empty/over 4000 characters, no model request is made.
 
 For a compatible local model server, set `FLYBRAIN_MODEL_BASE_URL` to its
 loopback endpoint (for example `http://127.0.0.1:11434/v1`) and set
@@ -60,6 +62,32 @@ Construct `OpenAICompatibleModelGateway`, `AuditJournal`, and the existing
 The audit callback passed to the orchestrator must durably accept
 `orchestrator.plan` and `orchestrator.step` events. The updated
 `AuditJournal` in this release supports these metadata-only event types.
+
+## Optional real Chromium end-to-end verification
+
+The opt-in `test_real_cdp_integration.py` test launches a **separate headless
+Chromium process** with a fresh temporary profile and opens only
+`about:blank`. It never attaches to the user's existing browser profile.
+It then exercises the actual loopback CDP adapter through the validated
+orchestrator, explicit per-step approval, BrowserPolicy, BrowserReadOnlyToolset,
+and the metadata-only AuditJournal. The test shuts down the isolated Chromium
+process group and removes its temporary profile.
+
+The test is skipped during ordinary installation unless both explicit opt-in
+variables are set. Run it after installation:
+
+```bash
+cd ~/flybrain/flybrain-orchestrator
+FLYBRAIN_RUN_REAL_CDP_TESTS=YES \
+FLYBRAIN_REAL_CDP_TEST_APPROVAL=YES \
+python -m unittest -v test_real_cdp_integration.py
+```
+
+Chromium must be available on `PATH`. If it is installed under a non-standard
+name or location, set `FLYBRAIN_CHROMIUM_BIN` to its executable path. The test
+uses a deterministic model stub, not a live model provider; it verifies the
+real browser transport and execution/policy/audit path without sending data
+to an external model service. The regular Model Gateway tests remain separate.
 
 ## Deliberate boundaries
 
