@@ -1,3 +1,5 @@
+import fcntl
+import os
 import subprocess
 import tempfile
 import unittest
@@ -82,6 +84,27 @@ class WorkerSupervisorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.supervisor.run_once(session_id="", approval_id="a")
         self.runner.assert_not_called()
+
+    def test_existing_supervisor_lock_blocks_execution(self):
+        lock_path = self.worker_dir / ".worker-v05-supervisor.lock"
+        fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with self.assertRaises(WorkerSupervisorError):
+                self.supervisor.run_once(session_id="s", approval_id="a")
+            self.runner.assert_not_called()
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            os.close(fd)
+
+    def test_policy_exception_is_audited_and_denied(self):
+        def broken(request):
+            raise RuntimeError("internal detail")
+        self.supervisor.policy_gate = broken
+        with self.assertRaises(WorkerSupervisorError):
+            self.supervisor.run_once(session_id="s", approval_id="a")
+        self.runner.assert_not_called()
+        self.assertEqual(self.events[-1]["outcome"], "policy_error")
 
     def test_runner_timeout_is_audited(self):
         self.runner.side_effect = subprocess.TimeoutExpired(cmd="worker", timeout=45)
