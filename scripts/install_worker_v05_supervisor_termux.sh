@@ -174,7 +174,7 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
 (
   cd "$ROOT/flybrain-orchestrator"
   python -m py_compile plan_gate.py test_plan_gate.py
-  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py test_runtime_integration.py
+  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py test_runtime_integration.py test_real_cdp_integration.py
 )
 
 echo "INSTALLATION: PASS"
