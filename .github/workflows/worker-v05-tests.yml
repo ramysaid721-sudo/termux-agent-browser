@@ -1,0 +1,37 @@
+name: FlyBrain Worker v0.5 tests
+
+on:
+  pull_request:
+    paths:
+      - "flybrain-worker/**"
+      - ".github/workflows/worker-v05-tests.yml"
+  push:
+    branches:
+      - "feat/worker-v05-lease-fencing"
+    paths:
+      - "flybrain-worker/**"
+      - ".github/workflows/worker-v05-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  worker-v05-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile worker and tests
+        working-directory: flybrain-worker
+        run: python -m py_compile worker_v05.py test_worker_v05.py
+      - name: Run isolated SQLite regression suite
+        working-directory: flybrain-worker
+        run: python -m unittest -v test_worker_v05.py
