@@ -103,7 +103,12 @@ def discover_tools(which=shutil.which) -> list[dict]:
     discovered = []
     for definition in TOOL_DEFINITIONS:
         candidates = [definition["executable"], *definition.get("alternates", [])]
-        resolved = next(((name, which(name)) for name in candidates if which(name)), None)
+        resolved = None
+        for name in candidates:
+            path = which(name)
+            if path:
+                resolved = (name, path)
+                break
         discovered.append({
             **definition,
             "available": resolved is not None,
