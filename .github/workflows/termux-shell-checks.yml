@@ -1,0 +1,33 @@
+name: Termux scripts checks
+
+on:
+  push:
+    branches:
+      - main
+      - "fix/**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Bash syntax
+        run: |
+          bash -n scripts/setup-chromium.sh
+          bash -n scripts/build-agent-browser.sh
+          bash -n services/chromium/run
+          bash -n services/chromium/finish
+      - name: Check local-only CDP defaults
+        run: |
+          grep -q 'HOST="${CHROMIUM_HOST:-127.0.0.1}"' services/chromium/run
+          ! grep -R -- '--remote-debugging-address=0.0.0.0' scripts services
+      - name: Check Android patch path
+        run: |
+          test -f patches/agent-browser-android.patch
+          grep -q 'agent-browser-android.patch' scripts/build-agent-browser.sh
