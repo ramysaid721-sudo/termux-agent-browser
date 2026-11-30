@@ -15,14 +15,18 @@ From the repository root in Termux:
 
 ```bash
 pkg update
-pkg install -y git
-git clone https://github.com/ramysaid721-sudo/termux-agent-browser.git
+pkg install git
+git clone -b flybrain-hermes-safe-cdp https://github.com/ramysaid721-sudo/termux-agent-browser.git
 cd termux-agent-browser
-chmod +x scripts/setup-chromium.sh
-./scripts/setup-chromium.sh
+
+# Read-only plan. Review the dependency transaction before installing.
+bash scripts/setup-chromium.sh plan
+
+# Explicitly request installation; the script shows an APT simulation and asks for INSTALL.
+bash scripts/setup-chromium.sh install
 ```
 
-The installer enables the official Termux X11 repository, installs Chromium and termux-services, links the reviewed runit service, and waits for the local endpoint.
+The default script action is a read-only plan. The explicit install action enables the official Termux X11 repository, refreshes APT metadata, shows a simulated dependency transaction, and requires the literal confirmation `INSTALL` before installing Chromium and termux-services. It places the Chromium service under a dedicated runsvdir root so starting it does not start unrelated Termux services.
 
 Verify:
 
