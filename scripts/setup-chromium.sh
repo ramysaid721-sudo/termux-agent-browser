@@ -26,7 +26,7 @@ require_termux() {
 }
 
 has_x11_repo() {
-  pkg list-installed 2>/dev/null | grep -q '^x11-repo/'
+  pkg list-installed 2>/dev/null | grep '^x11-repo/' >/dev/null
 }
 
 plan() {
@@ -124,7 +124,7 @@ start_service() {
   export SVDIR="$SERVICE_ROOT"
   sv up "$SERVICE_NAME"
   info "Waiting for the loopback-only CDP endpoint."
-  for _ in $(seq 1 20); do
+  for _ in {1..20}; do
     if curl --max-time 2 --fail --silent "$CDP_URL" >/dev/null 2>&1; then
       ok "Chromium CDP responds at $CDP_URL"
       return 0
