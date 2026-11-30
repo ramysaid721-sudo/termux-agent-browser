@@ -55,8 +55,10 @@ def _safe_url(value: object) -> str:
         return ""
     try:
         parsed = urlsplit(value)
-        if parsed.scheme not in {"http", "https", "file", "about", "chrome", "chrome-extension"}:
+        if parsed.scheme not in {"http", "https", "about"}:
             return ""
+        if parsed.scheme == "about":
+            return "about:" + parsed.path[:80]
         if parsed.username or parsed.password:
             return ""
         if parsed.scheme in {"http", "https"}:
