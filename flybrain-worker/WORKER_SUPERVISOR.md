@@ -9,7 +9,7 @@ This package adds a policy-gated, one-shot supervisor around the existing Worker
 - Requires an existing worker directory, CLI file, and database file. It does not create, migrate, recover, or inspect the database.
 - Uses a private advisory lock file to prevent overlapping supervisor invocations.
 - Requires literal `True` from an injected policy callback and a durable audit callback. Failure to record the `started` event prevents process launch.
-- Runs non-autonomously, with a bounded timeout and bounded/redacted captured output.
+- Runs non-autonomously, with a bounded timeout and per-stream output limits enforced during capture, followed by redaction.
 - Does not start runit, create a daemon, or enable browser, network, security-scanner, Moodle, or shell operations.
 
 ## Approval model
