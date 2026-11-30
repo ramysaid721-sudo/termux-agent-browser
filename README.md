@@ -112,25 +112,26 @@ everything automatically.
 ### Quick Setup (Tier 1: CDP-only, no build required)
 
 ```bash
-# Install dependencies
-pkg install -y x11-repo chromium termux-services curl python
-
 # Clone this repo
 cd ~
-git clone https://github.com/ramysaid721-sudo/termux-agent-browser.git
+git clone -b flybrain-hermes-safe-cdp https://github.com/ramysaid721-sudo/termux-agent-browser.git
 cd termux-agent-browser
 
-# Set up Chromium headless service
-chmod +x scripts/setup-chromium.sh
-./scripts/setup-chromium.sh
+# Read-only package plan first (default action; no install)
+bash scripts/setup-chromium.sh plan
 
-# Verify CDP is running
-curl -s http://localhost:9222/json/version
+# Only after reviewing the simulated package transaction:
+bash scripts/setup-chromium.sh install
 
-# Configure Hermes (if using Hermes Agent)
-# Add to ~/.hermes/config.yaml:
+# Verify CDP is running on loopback only
+curl --fail --silent http://127.0.0.1:9222/json/version
+
+# Stop the dedicated browser service when not needed
+bash scripts/setup-chromium.sh stop
+
+# Hermes persistent CDP config (optional):
 # browser:
-#   cdp_url: http://localhost:9222
+#   cdp_url: http://127.0.0.1:9222
 #   cloud_provider: local
 ```
 
@@ -185,7 +186,7 @@ After installation, run these to verify everything works:
 
 ```bash
 # Check Chromium service
-sv status chromium-headless
+SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless
 
 # Check CDP endpoint
 curl -s http://localhost:9222/json/version
