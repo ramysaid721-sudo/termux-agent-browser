@@ -101,6 +101,8 @@ class FlyBrainOrchestrator:
                 "capability_id": step.capability_id,
                 "permission": step.permission,
                 "session_id": plan.session_id,
+                "user_goal": goal,
+                "plan_goal": plan.goal,
                 "step_id": step.step_id,
                 "arguments": dict(step.arguments),
                 "autonomous": False,
