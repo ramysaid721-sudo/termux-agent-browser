@@ -231,7 +231,7 @@ class BridgeHttpTests(unittest.TestCase):
         with socket.create_connection(("127.0.0.1", self.server.server_port), timeout=3) as client:
             client.sendall(request)
             response = client.recv(4096)
-        self.assertIn(b"400", response.split(b"\\r\\n", 1)[0])
+        self.assertIn(b"400", response.split(b"\r\n", 1)[0])
 
     def test_error_response_does_not_leak_exception(self):
         with mock.patch.object(bridge, "task_status", side_effect=RuntimeError("secret-path")):
