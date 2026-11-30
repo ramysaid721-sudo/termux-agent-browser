@@ -18,7 +18,7 @@ set -euo pipefail
 
 # ---------- config defaults ----------
 PORT="${CHROMIUM_PORT:-9222}"
-HOST="${CHROMIUM_HOST:-127.0.0.1}"
+HOST="127.0.0.1"
 USER_DATA="${CHROMIUM_USER:-${HOME}/.config/chromium-headless}"
 EXTRA_ARGS="${CHROMIUM_ARGS:-}"
 
