@@ -1,9 +1,11 @@
 """Append-only, hash-chained SQLite audit journal for FlyBrain browser metadata."""
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import stat
 from contextlib import closing
@@ -12,6 +14,13 @@ from typing import Mapping
 
 GENESIS = "0" * 64
 ALLOWED_FIELDS = frozenset({"timestamp", "capability_id", "outcome", "target_id"})
+ALLOWED_CAPABILITIES = frozenset({
+    "browser.chromium.list_pages", "browser.chromium.read_page_text"
+})
+ALLOWED_OUTCOMES = frozenset({
+    "started", "completed", "failed", "denied", "policy_error", "invalid_target"
+})
+TARGET_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 MAX_EVENT_BYTES = 4096
 
 
@@ -32,12 +41,36 @@ def _canonical_event(event: Mapping) -> str:
         if not isinstance(value, str) or not value or len(value) > 512:
             raise AuditJournalError("invalid audit field")
         clean[key] = value
-    if len(clean["timestamp"]) > 64 or len(clean["capability_id"]) > 128 or len(clean["outcome"]) > 64:
-        raise AuditJournalError("audit field exceeds limit")
+    if clean["capability_id"] not in ALLOWED_CAPABILITIES:
+        raise AuditJournalError("unsupported audit capability")
+    if clean["outcome"] not in ALLOWED_OUTCOMES:
+        raise AuditJournalError("unsupported audit outcome")
+    try:
+        dt.datetime.fromisoformat(clean["timestamp"])
+    except ValueError:
+        raise AuditJournalError("invalid audit timestamp") from None
+    if "target_id" in clean and not TARGET_ID_RE.fullmatch(clean["target_id"]):
+        raise AuditJournalError("invalid audit target")
     encoded = json.dumps(clean, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     if len(encoded.encode("utf-8")) > MAX_EVENT_BYTES:
         raise AuditJournalError("audit event exceeds size limit")
     return encoded
+
+
+def _verify_rows(rows) -> tuple[bool, str]:
+    previous = GENESIS
+    for encoded, recorded_previous, recorded_hash in rows:
+        try:
+            expected = hashlib.sha256((previous + "\n" + encoded).encode("utf-8")).hexdigest()
+            if recorded_previous != previous or recorded_hash != expected:
+                return False, previous
+            parsed = json.loads(encoded)
+            if _canonical_event(parsed) != encoded:
+                return False, previous
+            previous = recorded_hash
+        except (ValueError, TypeError, AuditJournalError):
+            return False, previous
+    return True, previous
 
 
 class AuditJournal:
@@ -45,7 +78,7 @@ class AuditJournal:
 
     The journal refuses symlinks, non-regular files, foreign ownership, hard
     links, and group/world-accessible paths. It never records page text, titles,
-    or URLs. SQLite connections are explicitly closed after each operation.
+    or URLs. Hash chaining is tamper-evident, not tamper-proof.
     """
 
     def __init__(self, path: str | os.PathLike):
@@ -113,36 +146,32 @@ class AuditJournal:
         try:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
-                row = db.execute(
-                    "SELECT event_hash FROM audit_events ORDER BY seq DESC LIMIT 1"
-                ).fetchone()
-                previous = row[0] if row else GENESIS
+                rows = db.execute(
+                    "SELECT event_json, previous_hash, event_hash FROM audit_events ORDER BY seq"
+                ).fetchall()
+                valid, previous = _verify_rows(rows)
+                if not valid:
+                    db.execute("ROLLBACK")
+                    raise AuditJournalError("audit journal integrity check failed")
                 digest = hashlib.sha256((previous + "\n" + encoded).encode("utf-8")).hexdigest()
                 db.execute(
                     "INSERT INTO audit_events(event_json, previous_hash, event_hash) VALUES (?, ?, ?)",
                     (encoded, previous, digest),
                 )
                 db.execute("COMMIT")
+        except AuditJournalError:
+            raise
         except (OSError, sqlite3.Error):
             raise AuditJournalError("audit journal write failed") from None
 
     def verify(self) -> bool:
-        previous = GENESIS
         try:
             with closing(self._connect()) as db:
                 rows = db.execute(
                     "SELECT event_json, previous_hash, event_hash FROM audit_events ORDER BY seq"
                 ).fetchall()
-            for encoded, recorded_previous, recorded_hash in rows:
-                expected = hashlib.sha256((previous + "\n" + encoded).encode("utf-8")).hexdigest()
-                if recorded_previous != previous or recorded_hash != expected:
-                    return False
-                parsed = json.loads(encoded)
-                if _canonical_event(parsed) != encoded:
-                    return False
-                previous = recorded_hash
-            return True
-        except (OSError, sqlite3.Error, ValueError, TypeError):
+            return _verify_rows(rows)[0]
+        except (OSError, sqlite3.Error):
             return False
 
     def __call__(self, event: Mapping) -> None:
