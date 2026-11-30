@@ -100,7 +100,7 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
   "$TMP/flybrain-orchestrator/plan_gate.py" \
   "$TMP/flybrain-orchestrator/model_gateway.py" \
   "$TMP/flybrain-orchestrator/orchestrator.py" \
-  "$TMP/flybrain-orchestrator/runtime_cli.py" \\
+  "$TMP/flybrain-orchestrator/runtime_cli.py" \
   "$TMP/flybrain-orchestrator/test_runtime_integration.py"
 (
   cd "$TMP/flybrain-worker"
@@ -155,7 +155,7 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
   "$ROOT/flybrain-orchestrator/plan_gate.py" \
   "$ROOT/flybrain-orchestrator/model_gateway.py" \
   "$ROOT/flybrain-orchestrator/orchestrator.py" \
-  "$ROOT/flybrain-orchestrator/runtime_cli.py" \\
+  "$ROOT/flybrain-orchestrator/runtime_cli.py" \
   "$ROOT/flybrain-orchestrator/test_runtime_integration.py"
 (
   cd "$ROOT/flybrain-worker"
@@ -170,7 +170,7 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
 (
   cd "$ROOT/flybrain-orchestrator"
   python -m py_compile plan_gate.py test_plan_gate.py
-  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py
+  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py test_runtime_integration.py
 )
 
 echo "INSTALLATION: PASS"
