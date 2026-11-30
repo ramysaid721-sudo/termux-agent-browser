@@ -47,23 +47,32 @@ plan() {
 
 install_packages() {
   require_termux
-  info "Adding the official Termux:X11 repository if needed."
-  pkg install x11-repo
-  info "Refreshing package indexes."
-  pkg update
   command -v apt-get >/dev/null 2>&1 || die "apt-get is unavailable."
-  info "Review this simulated transaction before proceeding."
+
+  if ! has_x11_repo; then
+    info "The official Termux:X11 repository must be enabled before Chromium dependencies can be simulated."
+    printf 'Install only the x11-repo metadata package now? Type INSTALL_X11 to continue: '
+    read -r answer
+    [ "$answer" = "INSTALL_X11" ] || die "X11 repository setup cancelled; no packages or settings were changed."
+    pkg install x11-repo
+    info "Refreshing package indexes."
+    pkg update
+    info "Review the actual Chromium transaction with: bash scripts/setup-chromium.sh plan"
+    info "No Chromium or service package has been installed. Run the plan, then rerun install to confirm."
+    return 42
+  fi
+
+  info "Reviewing the exact simulated Chromium transaction."
   apt-get -s install chromium termux-services curl
   printf '\nInstall the packages shown above? Type INSTALL to continue: '
   read -r answer
-  [ "$answer" = "INSTALL" ] || die "Installation cancelled; no packages were installed."
+  [ "$answer" = "INSTALL" ] || die "Installation cancelled; no Chromium or service packages were installed."
   pkg install chromium termux-services curl
   command -v chromium-browser >/dev/null 2>&1 || die "chromium-browser was not found after installation."
   command -v runsvdir >/dev/null 2>&1 || die "runsvdir is missing after termux-services installation."
   command -v sv >/dev/null 2>&1 || die "sv is missing after termux-services installation."
   ok "Required packages are present."
 }
-
 install_service_definition() {
   [ -f "${SERVICE_SOURCE}/run" ] || die "Missing service run file: ${SERVICE_SOURCE}/run"
   [ -f "${SERVICE_SOURCE}/finish" ] || die "Missing service finish file: ${SERVICE_SOURCE}/finish"
@@ -168,7 +177,11 @@ stop_service() {
 case "${1:-plan}" in
   plan) plan ;;
   install)
-    install_packages
+    install_packages || {
+      result=$?
+      [ "$result" -eq 42 ] && exit 0
+      exit "$result"
+    }
     install_service_definition
     start_service
     show_status
