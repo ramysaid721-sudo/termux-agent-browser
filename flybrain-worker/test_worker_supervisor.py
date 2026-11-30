@@ -41,7 +41,7 @@ class WorkerSupervisorTests(unittest.TestCase):
         self.assertEqual(kwargs["env"]["FLYBRAIN_DB_PATH"], str(self.database))
         self.assertEqual(self.requests[0]["capability_id"], CAPABILITY_ID)
         self.assertIs(self.requests[0]["autonomous"], False)
-        self.assertEqual([e["outcome"] for e in self.events], ["started", "completed"])
+        self.assertEqual([e["outcome"] for e in self.events], ["started", "finish_transition_accepted"])
 
     def test_policy_denial_never_starts_process(self):
         self.supervisor.policy_gate = lambda request: False

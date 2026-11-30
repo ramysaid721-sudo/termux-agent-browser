@@ -186,7 +186,7 @@ class WorkerSupervisor:
                 self._audit("failed")
                 raise WorkerSupervisorError("Worker v0.5 could not be started") from None
             code = int(completed.returncode)
-            outcome = "completed" if code == 0 else "no_task_or_rejected" if code == 2 else "failed"
+            outcome = "finish_transition_accepted" if code == 0 else "no_task_or_rejected" if code == 2 else "failed"
             self._audit(outcome)
             return {"status": "finish_transition_accepted" if code == 0 else outcome,
                     "returncode": code,
