@@ -11,7 +11,6 @@ import hmac
 import json
 import os
 import secrets
-import socket
 import sqlite3
 import stat
 import subprocess
@@ -52,7 +51,7 @@ def load_or_create_token() -> str:
             raise RuntimeError("Cannot inspect Bridge token file") from exc
         if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
             raise RuntimeError("Refusing non-regular Bridge token file")
-        if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
+        if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
             raise RuntimeError("Bridge token file owner or permissions are unsafe")
         token = TOKEN_FILE.read_text(encoding="utf-8").strip()
         if len(token) < 40:
@@ -150,7 +149,10 @@ class Handler(BaseHTTPRequestHandler):
         media_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
         if media_type != "application/json":
             raise ValueError("Content-Type must be application/json")
-        length = self.headers.get("Content-Length", "")
+        lengths = self.headers.get_all("Content-Length", [])
+        if len(lengths) != 1:
+            raise ValueError("Exactly one Content-Length is required")
+        length = lengths[0]
         if not length or not length.isascii() or not length.isdigit():
             raise ValueError("A valid Content-Length is required")
         size = int(length)
@@ -205,7 +207,8 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 return self._json(201, {"task": task})
             if path == "/v1/worker/run-once":
-                if self.headers.get("Content-Length", "0") not in ("", "0"):
+                lengths = self.headers.get_all("Content-Length", [])
+                if len(lengths) > 1 or (lengths and lengths[0] != "0"):
                     return self._json(400, {"error": "request_body_not_allowed"})
                 if self.headers.get("Transfer-Encoding"):
                     return self._json(400, {"error": "request_body_not_allowed"})
