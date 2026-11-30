@@ -25,6 +25,7 @@ jobs:
           bash -n scripts/build-agent-browser.sh
           bash -n services/chromium/run
           bash -n services/chromium/finish
+          bash -n tests/test_setup_chromium.sh
       - name: Check shell scripts with ShellCheck
         run: |
           sudo apt-get update
@@ -34,6 +35,8 @@ jobs:
           shellcheck scripts/build-agent-browser.sh
           shellcheck services/chromium/run
           shellcheck services/chromium/finish
+      - name: Test review-first installer
+        run: bash tests/test_setup_chromium.sh
       - name: Check local-only CDP defaults
         run: |
           grep -q 'HOST="127.0.0.1"' services/chromium/run
