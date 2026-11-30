@@ -97,6 +97,22 @@ class RuntimeInventoryTests(unittest.TestCase):
         self.assertFalse(result["nmap"]["available"])
         self.assertEqual(result["curl"]["path"], "/termux/bin/curl")
 
+    def test_service_health_uses_termux_runit_directory(self):
+        completed = subprocess.CompletedProcess(
+            args=["sv", "status", "chromium-headless"], returncode=0,
+            stdout="run: chromium-headless: (pid 123) 4s",
+            stderr="",
+        )
+        with mock.patch.object(inventory.shutil, "which", return_value="/termux/bin/sv"):
+            with mock.patch.object(inventory, "_run", return_value=completed) as run:
+                with mock.patch.dict(inventory.os.environ, {"PREFIX": "/data/data/com.termux/files/usr"}):
+                    result = inventory.service_health()
+        self.assertEqual(result["chromium_headless"], "running")
+        self.assertEqual(
+            run.call_args.kwargs["env"]["SVDIR"],
+            "/data/data/com.termux/files/usr/var/service",
+        )
+
     def test_report_marks_all_operations_read_only(self):
         with mock.patch.object(inventory, "executable_inventory", return_value={}):
             with mock.patch.object(inventory, "module_inventory", return_value={}):
