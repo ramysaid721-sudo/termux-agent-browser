@@ -31,6 +31,7 @@ jobs:
           python -m py_compile flybrain-orchestrator/plan_gate.py
           python -m py_compile flybrain-orchestrator/model_gateway.py
           python -m py_compile flybrain-orchestrator/orchestrator.py
+          python -m py_compile flybrain-orchestrator/runtime_cli.py
           python -m py_compile flybrain-browser/audit_journal.py
       - name: Run orchestrator tests
         working-directory: flybrain-orchestrator
