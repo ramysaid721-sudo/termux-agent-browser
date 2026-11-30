@@ -116,3 +116,22 @@ def discover_tools(which=shutil.which) -> list[dict]:
             "path": resolved[1] if resolved else None,
         })
     return discovered
+
+def discover_python_modules(find_spec=None) -> list[dict]:
+    """Report Python library availability without importing or executing modules."""
+    import importlib.util
+
+    finder = find_spec or importlib.util.find_spec
+    discovered = []
+    for definition in PYTHON_MODULES:
+        try:
+            available = finder(definition["module"]) is not None
+        except (ImportError, ValueError, AttributeError):
+            available = False
+        discovered.append({
+            **definition,
+            "available": available,
+            "default_permission": "library_only",
+            "autonomous_default": False,
+        })
+    return discovered
