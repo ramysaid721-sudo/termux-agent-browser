@@ -64,8 +64,7 @@ def _verify_rows(rows) -> tuple[bool, str]:
     previous = GENESIS
     for encoded, recorded_previous, recorded_hash in rows:
         try:
-            expected = hashlib.sha256((previous + "
-" + encoded).encode("utf-8")).hexdigest()
+            expected = hashlib.sha256((previous + "\n" + encoded).encode("utf-8")).hexdigest()
             if recorded_previous != previous or recorded_hash != expected:
                 return False, previous
             parsed = json.loads(encoded)
@@ -157,8 +156,7 @@ class AuditJournal:
                 if not valid:
                     db.execute("ROLLBACK")
                     raise AuditJournalError("audit journal integrity check failed")
-                digest = hashlib.sha256((previous + "
-" + encoded).encode("utf-8")).hexdigest()
+                digest = hashlib.sha256((previous + "\n" + encoded).encode("utf-8")).hexdigest()
                 db.execute(
                     "INSERT INTO audit_events(event_json, previous_hash, event_hash) VALUES (?, ?, ?)",
                     (encoded, previous, digest),
