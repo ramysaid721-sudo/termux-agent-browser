@@ -79,7 +79,8 @@ This repo fills that gap. It provides:
   ```
 - **Chromium** (headless browser backend):
   ```bash
-  pkg install chromium
+  bash scripts/setup-chromium.sh plan
+  # Then, after reviewing the transaction, run: bash scripts/setup-chromium.sh install
   ```
 - **Rust** (only needed for Tier 2 / agent-browser build):
   ```bash
@@ -153,7 +154,7 @@ curl --fail --silent http://127.0.0.1:9222/json/version
 # Configure Hermes (if using Hermes Agent)
 # Add to ~/.hermes/config.yaml:
 # browser:
-#   cdp_url: http://localhost:9222
+#   cdp_url: http://127.0.0.1:9222
 #   engine: auto
 #   cloud_provider: local
 ```
@@ -178,7 +179,7 @@ After installation, run these to verify everything works:
 
 ```bash
 # Check Chromium service
-SVDIR="$PREFIX/var/service/flybrain-browser" SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless
+SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless
 
 # Check CDP endpoint
 curl --fail --silent http://127.0.0.1:9222/json/version
@@ -245,7 +246,7 @@ chromium-browser \
 ### Step 3 — Verify CDP is accessible
 
 ```bash
-curl -s http://localhost:9222/json/version | python3 -m json.tool
+curl --fail --silent http://127.0.0.1:9222/json/version | python3 -m json.tool
 ```
 
 A successful response returns JSON with browser version info:
@@ -465,7 +466,7 @@ restart loop.
 **Diagnostic:**
 
 ```bash
-sv status chromium-headless
+SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless
 command -v chromium-browser && chromium-browser --version
 ss -tlnp | grep 9222
 ```
@@ -486,7 +487,8 @@ ss -tlnp | grep 9222
 
 - **Memory exhausted** on low-RAM devices:
   ```bash
-  export CHROMIUM_ARGS="--max_old_space_size=256"
+  # The current runit service does not consume CHROMIUM_ARGS. Reduce other app load and
+  # stop Chromium when not needed; do not add undocumented flags to the service.
   ```
 
 - **Force a full restart:**
@@ -511,7 +513,7 @@ pgrep -a chromium-browser
 - Verify Chromium is actually listening on the expected port
 - Start Chromium manually to see crash errors:
   ```bash
-  chromium-browser --headless --no-sandbox --remote-debugging-port=9222 about:blank
+  chromium-browser --headless --no-sandbox --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir="$HOME/.config/flybrain-chromium" about:blank
   ```
 - Add a connection wait loop in your startup script:
   ```bash
