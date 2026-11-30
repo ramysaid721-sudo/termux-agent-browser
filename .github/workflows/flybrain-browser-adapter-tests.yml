@@ -1,0 +1,32 @@
+name: FlyBrain read-only browser adapter tests
+
+on:
+  push:
+    branches:
+      - feat/read-only-chromium-page-inspection
+  pull_request:
+    branches:
+      - flybrain/bridge-v0.1
+
+permissions:
+  contents: read
+
+jobs:
+  browser-adapter-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: \${{ matrix.python-version }}
+      - name: Compile adapter and tests
+        working-directory: flybrain-browser
+        run: python -m py_compile cdp_adapter.py test_cdp_adapter.py
+      - name: Run isolated adapter tests
+        working-directory: flybrain-browser
+        run: python -m unittest -v test_cdp_adapter.py
