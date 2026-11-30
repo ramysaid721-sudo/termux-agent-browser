@@ -10,36 +10,21 @@ Add or verify the following block in `~/.hermes/config.yaml`:
 ```yaml
 browser:
   cdp_url: http://127.0.0.1:9222
+  cloud_provider: local
   inactivity_timeout: 120
   command_timeout: 30
-  record_sessions: false
-  allow_private_urls: false
-  engine: auto
-  auto_local_for_private_urls: true
-  dialog_policy: must_respond
-  dialog_timeout_s: 300
-  camofox:
-    managed_persistence: false
-    user_id: ''
-    session_key: ''
-    adopt_existing_tab: false
-    rewrite_loopback_urls: false
-    loopback_host_alias: host.docker.internal
-  cloud_provider: local
-  use_gateway: false
 ```
 
 ### Key Fields
 
 | Field | Value | Purpose |
 |---|---|---|
-| `browser.cdp_url` | `http://127.0.0.1:9222` | Chrome DevTools Protocol endpoint — Hermes connects to an existing Chrome/Chromium instance here for browser automation (navigate, click, type, scroll, screenshot). |
-| `browser.engine` | `auto` | Automatically selects the best available browser backend (local CDP / Camofox cloud / Browserbase). |
-| `browser.auto_local_for_private_urls` | `true` | Routes `localhost`, `127.0.0.1`, and private-network URLs through the local CDP connection instead of a cloud browser — required for accessing local dev servers. |
-| `browser.allow_private_urls` | `false` | When `false`, Hermes refuses to navigate to private/local addresses as a safety guard. Keep `false` unless you explicitly need it. |
-| `browser.dialog_policy` | `must_respond` | How to handle browser dialogs (`alert`, `confirm`, `prompt`). `must_respond` auto-dismisses them so they don't block automation. |
-| `browser.cloud_provider` | `local` | Which cloud browser provider to use (`local`, `browserbase`, `camofox`). Set to `local` when using a local CDP instance. |
-| `browser.use_gateway` | `false` | Whether to proxy browser tool calls through the Hermes gateway. Keep `false` for local development. |
+| `browser.cdp_url` | `http://127.0.0.1:9222` | Attaches Hermes to the already-running local Chromium CDP endpoint. |
+| `browser.cloud_provider` | `local` | Keeps browser provider selection local; the configured CDP endpoint takes precedence over automatic local launch. |
+| `browser.inactivity_timeout` | `120` | Reaps an idle browser session after 120 seconds. |
+| `browser.command_timeout` | `30` | Base timeout for local browser startup. |
+
+This is intentionally a minimal configuration aligned with the current Hermes browser settings. Do not copy old keys such as `record_sessions`, `dialog_policy`, or the old Camofox block from historical examples. If you want a one-session connection instead of a persistent setting, start Hermes in the Termux CLI and use `/browser connect`; the current Hermes command defaults to `http://127.0.0.1:9222`.
 
 ## Setting Up the CDP Browser
 
