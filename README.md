@@ -105,9 +105,7 @@ the memory tuning flags described in Troubleshooting.
 
 ## For Agents (Autonomous Installation)
 
-If you're an AI agent and need to install browser automation on a Termux device,
-copy and paste the following commands into your terminal. This will set up
-everything automatically.
+If you're preparing browser automation on a Termux device, begin with the read-only plan. Installation requires a separate explicit command and confirmation after reviewing the APT simulation.
 
 ### Quick Setup (Tier 1: CDP-only, no build required)
 
@@ -138,25 +136,19 @@ bash scripts/setup-chromium.sh stop
 ### Full Setup (Tier 2: agent-browser with richer features)
 
 ```bash
-# Install build dependencies
-pkg install -y x11-repo chromium termux-services rust nodejs-lts curl python
+# Tier 1 must already be installed and tested.
+bash scripts/setup-chromium.sh status
 
-# Clone this repo
-cd ~
-git clone https://github.com/ramysaid721-sudo/termux-agent-browser.git
-cd termux-agent-browser
+# Tier 2 is optional and should be attempted only after reviewing storage
+# and memory headroom. Package installation is interactive.
+pkg install rust nodejs-lts
 
-# Build agent-browser from source (takes 5-15 minutes)
-chmod +x scripts/build-agent-browser.sh
-./scripts/build-agent-browser.sh
-
-# Set up Chromium headless service
-chmod +x scripts/setup-chromium.sh
-./scripts/setup-chromium.sh
+# Build agent-browser from source (takes 5-15 minutes or longer on Android).
+bash scripts/build-agent-browser.sh
 
 # Verify installation
 agent-browser --version
-curl -s http://localhost:9222/json/version
+curl --fail --silent http://127.0.0.1:9222/json/version
 
 # Configure Hermes (if using Hermes Agent)
 # Add to ~/.hermes/config.yaml:
@@ -170,7 +162,7 @@ curl -s http://localhost:9222/json/version
 
 **Tier 1 (CDP-only):**
 - Chromium headless browser running on port 9222
-- runit service for automatic startup
+- runit-supervised Chromium service in a dedicated service root (while its manager is running)
 - Basic browser automation via CDP
 
 **Tier 2 (agent-browser):**
@@ -186,10 +178,10 @@ After installation, run these to verify everything works:
 
 ```bash
 # Check Chromium service
-SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless
+SVDIR="$PREFIX/var/service/flybrain-browser" SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless
 
 # Check CDP endpoint
-curl -s http://localhost:9222/json/version
+curl --fail --silent http://127.0.0.1:9222/json/version
 
 # Check agent-browser (Tier 2 only)
 agent-browser --version
@@ -275,17 +267,10 @@ Open `~/.hermes/config.yaml` and verify or add the following:
 
 ```yaml
 browser:
-  cdp_url: http://localhost:9222
-  engine: auto
-  auto_local_for_private_urls: true
+  cdp_url: http://127.0.0.1:9222
   cloud_provider: local
-  use_gateway: false
-  allow_private_urls: false
-  dialog_policy: must_respond
-  dialog_timeout_s: 300
   inactivity_timeout: 120
   command_timeout: 30
-  record_sessions: false
 ```
 
 See [docs/hermes-config.md](docs/hermes-config.md) for the full reference.
@@ -506,7 +491,7 @@ ss -tlnp | grep 9222
 
 - **Force a full restart:**
   ```bash
-  sv force-restart chromium-headless
+  SVDIR="$PREFIX/var/service/flybrain-browser" sv force-restart chromium-headless
   ```
 
 ### CDP connection failures
@@ -585,7 +570,7 @@ echo "=== OS ===" && uname -a
 echo "=== Termux ===" && termux-info 2>/dev/null || echo "termux-info not available"
 echo "=== Memory ===" && free -h
 echo "=== Chromium ===" && chromium-browser --version 2>/dev/null || echo "not found"
-echo "=== Service status ===" && sv status chromium-headless 2>/dev/null || echo "runit not configured"
+echo "=== Service status ===" && SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless 2>/dev/null || echo "runit not configured"
 echo "=== CDP endpoint ===" && curl -s http://127.0.0.1:9222/json/version 2>&1 || echo "CDP unreachable"
 ```
 
