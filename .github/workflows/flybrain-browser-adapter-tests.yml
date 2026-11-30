@@ -27,6 +27,15 @@ jobs:
       - name: Compile adapter and tests
         working-directory: flybrain-browser
         run: python -m py_compile cdp_adapter.py test_cdp_adapter.py
-      - name: Run isolated adapter tests
+      - name: Compile browser adapter and policy boundary
         working-directory: flybrain-browser
-        run: python -m unittest -v test_cdp_adapter.py
+        run: python -m py_compile cdp_adapter.py test_cdp_adapter.py browser_toolset.py test_browser_toolset.py
+      - name: Run isolated browser tests
+        working-directory: flybrain-browser
+        run: python -m unittest -v test_cdp_adapter.py test_browser_toolset.py
+      - name: Compile Termux registry
+        working-directory: flybrain-termux
+        run: python -m py_compile tool_registry.py test_tool_registry.py
+      - name: Run Termux registry tests
+        working-directory: flybrain-termux
+        run: python -m unittest -v test_tool_registry.py
