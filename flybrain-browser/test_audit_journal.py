@@ -27,6 +27,17 @@ class AuditJournalTests(unittest.TestCase):
         journal.append(self.event("completed"))
         self.assertTrue(journal.verify())
 
+    def test_worker_supervisor_metadata_is_supported(self):
+        journal = AuditJournal(self.path)
+        event = {"timestamp": "2026-11-30T00:00:00+00:00",
+                 "capability_id": "worker.v05.run_once",
+                 "outcome": "started"}
+        journal.append(event)
+        journal.append({**event, "outcome": "no_task_or_rejected"})
+        journal.append({**event, "outcome": "timed_out"})
+        journal.append({**event, "outcome": "output_limit_exceeded"})
+        self.assertTrue(journal.verify())
+
     def test_sensitive_or_unknown_fields_rejected(self):
         journal = AuditJournal(self.path)
         with self.assertRaises(AuditJournalError):
