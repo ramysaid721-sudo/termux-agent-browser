@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 ROOT="$HOME/flybrain"
-COMMIT="fbdda5e3679a46c48aa53d065641e3149161f5f3"
+COMMIT="40df5aac47d77d55835b07ce34efb302cdd48c31"
 RAW="https://raw.githubusercontent.com/ramysaid721-sudo/termux-agent-browser/$COMMIT"
 TMP="$(mktemp -d "$ROOT/.worker-v05-supervisor-install.XXXXXX")"
 BACKUP=""
@@ -76,8 +76,8 @@ expected = {
 "flybrain-orchestrator/README.md":"4541e3c24b294b166b102f24782b2e3b86bbd08e",
 "flybrain-orchestrator/model_gateway.py":"88c0d63e1ea1dff6be2c300c83f88f9edd76546d",
 "flybrain-orchestrator/test_model_gateway.py":"81d2a89244492e156763017aa9488c2fb15dcd17",
-"flybrain-orchestrator/orchestrator.py":"0e07cd50a68615d719c99fd72a42e5b4fdbf229f",
-"flybrain-orchestrator/test_orchestrator.py":"7bbb4d048176fd9f6e9707d2aab9a3efefbe6c7b",
+"flybrain-orchestrator/orchestrator.py":"0b8139a4b095ce7bf6cd42f2db9016cbf119f82a",
+"flybrain-orchestrator/test_orchestrator.py":"cae4ceea271e851ace6c5443ce51fa5d053f1f9d",
 "flybrain-orchestrator/runtime_cli.py":"d2a2d22e66069cebbe32182d4b5d5906d481cb3b",
 "flybrain-orchestrator/test_runtime_cli.py":"89b66c94b662745a7b11299885e267e5d8c0186b",
 }
