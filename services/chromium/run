@@ -17,7 +17,7 @@ set -euo pipefail
 # ---------- config defaults ----------
 PORT="${CHROMIUM_PORT:-9222}"
 HOST="127.0.0.1"
-USER_DATA="${CHROMIUM_USER:-${HOME}/.config/flybrain-chromium}"
+USER_DATA="${HOME}/.config/flybrain-chromium"
 
 # ---------- guard: is chromium-browser installed? ----------
 if ! command -v chromium-browser >/dev/null 2>&1; then
@@ -26,8 +26,14 @@ if ! command -v chromium-browser >/dev/null 2>&1; then
     exit 111   # runit: temporary failure, will retry
 fi
 
-# ---------- create user data dir if missing ----------
+# ---------- create a private, dedicated profile ----------
+umask 077
+if [ -L "$USER_DATA" ]; then
+    echo "FATAL: refusing a symlinked Chromium profile path" >&2
+    exit 111
+fi
 mkdir -p "$USER_DATA"
+chmod 700 "$USER_DATA"
 
 # ---------- exec ----------
 exec chromium-browser \
