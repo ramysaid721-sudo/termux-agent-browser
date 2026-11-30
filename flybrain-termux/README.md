@@ -55,7 +55,11 @@ a domain, and a permission class. Discovery does not authorize execution.
 The future orchestrator must validate target scope, arguments, timeouts,
 output limits, and approval policy before invoking an adapter.
 
-Browser page listing and text reading are declared in the registry but remain disabled for execution until a real policy gate and durable audit writer are supplied. Reading page text is classified as sensitive output.\n\nSecurity tools are never autonomous by default. Network and web assessments
+Browser page listing and text reading are declared in the registry but remain
+disabled for execution until a real policy gate and durable audit writer are
+supplied. Reading page text is classified as sensitive output.
+
+Security tools are never autonomous by default. Network and web assessments
 must be limited to authorized targets, with explicit scope and bounded settings.
 
 ## Tests
