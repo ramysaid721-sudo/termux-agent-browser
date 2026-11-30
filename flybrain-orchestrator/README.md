@@ -1,35 +1,41 @@
-# FlyBrain Orchestrator — Plan Gate v0.1
+# FlyBrain Model Gateway + Orchestrator v0.2
 
-## Purpose
+## What is implemented
 
-This package begins the provider-neutral orchestration layer. It accepts an
-untrusted structured proposal from a future model adapter and validates it
-against a small, explicit capability allowlist.
+- Provider-neutral OpenAI Chat Completions-compatible model gateway.
+- Configuration through `FLYBRAIN_MODEL_BASE_URL`, `FLYBRAIN_MODEL_NAME`,
+  and the secret environment variable `FLYBRAIN_MODEL_API_KEY`.
+- HTTPS is required for remote endpoints. Plain HTTP is allowed only for
+  loopback model servers such as a local Ollama-compatible endpoint.
+- Redirects are disabled; request timeouts and response size are bounded.
+- Model output remains untrusted and is passed through `validate_plan`.
+- A fixed executor supports only the two policy-gated, read-only Chromium
+  capabilities already exposed by `BrowserReadOnlyToolset`.
+- Every step requires a trusted host approval callback. The browser toolset's
+  own policy gate and durable audit callback remain independently mandatory.
+- The orchestrator records plan and step metadata through a required audit
+  callback. It never places page content, prompts, credentials, or model output
+  into the audit journal.
+- Results are bounded. Failed dependencies are skipped; there is no implicit
+  retry or autonomous queue dispatch.
 
-## Current capability contracts
+## Runtime integration contract
 
-- `browser.chromium.list_pages`: no arguments; browser-read permission.
-- `browser.chromium.read_page_text`: one validated local target ID; browser-read permission.
+Construct `OpenAICompatibleModelGateway`, `AuditJournal`, and the existing
+`BrowserReadOnlyToolset` in trusted host code. Supply two separate callbacks:
+1. `approval_gate(request)`: returns literal True only after an explicit
+   approval bound to the exact session, step, capability, and arguments.
+2. Browser toolset policy gate: independently authorizes its own adapter call.
 
-Every browser step is marked as requiring approval and non-autonomous. Generic `worker.v05.run_once` is deliberately excluded: it can claim any pending queue task, so it must remain under a separate trusted, task-scoped host decision. A plan cannot
-supply its own session identity, approval ID, permission, executable path,
-command, or arbitrary adapter name. The trusted host supplies the session ID.
+The audit callback passed to the orchestrator must durably accept
+`orchestrator.plan` and `orchestrator.step` events. The updated
+`AuditJournal` in this release supports these metadata-only event types.
 
-## Validation guarantees
+## Deliberate boundaries
 
-- Strict top-level and per-step keys.
-- Bounded plan size, goal, identifiers, and JSON argument depth/size.
-- Exact capability and argument allowlists.
-- Safe browser target identifier validation.
-- Unique step IDs, known dependencies, cycle rejection, deterministic
-  topological execution order.
-- No execution, policy grant, network access, credential access, or database
-  access occurs in this module.
-
-## Deliberate limitations
-
-This is a planning-validation boundary, not yet an autonomous agent. It does
-not call an LLM, execute a step, retry tasks, or grant permissions. The next
-integration stage must bind each validated capability to its existing
-policy-gated adapter and append-only audit journal, with a separate approval
-decision for each consequential step. Tool outputs must remain untrusted data.
+This release does not implement shell execution, file writes, network scanning,
+Moodle access, service control, generic Worker queue dispatch, background
+daemons, or automatic retries. It does not provision model credentials.
+No secrets belong in source control. Model gateway requests send the user's
+goal to the configured model provider; choose the endpoint and data policy
+accordingly. Local loopback model servers can be used without external transfer.
