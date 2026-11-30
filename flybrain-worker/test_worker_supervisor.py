@@ -1,11 +1,12 @@
 import fcntl
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-from worker_supervisor import WorkerSupervisor, WorkerSupervisorError, CAPABILITY_ID
+from worker_supervisor import WorkerSupervisor, WorkerSupervisorError, CAPABILITY_ID, _run_bounded, _OutputLimitExceeded
 
 class WorkerSupervisorTests(unittest.TestCase):
     def setUp(self):
@@ -35,8 +36,7 @@ class WorkerSupervisorTests(unittest.TestCase):
         self.assertEqual(result["status"], "finish_transition_accepted")
         args, kwargs = self.runner.call_args
         self.assertEqual(args[0][-3:], ["--database", str(self.database), "run-once"])
-        self.assertFalse(kwargs["shell"])
-        self.assertEqual(kwargs["stdin"], subprocess.DEVNULL)
+        self.assertEqual(kwargs["output_limit"], 4096)
         self.assertEqual(kwargs["timeout"], 45)
         self.assertEqual(kwargs["env"]["FLYBRAIN_DB_PATH"], str(self.database))
         self.assertEqual(self.requests[0]["capability_id"], CAPABILITY_ID)
@@ -105,6 +105,11 @@ class WorkerSupervisorTests(unittest.TestCase):
             self.supervisor.run_once(session_id="s", approval_id="a")
         self.runner.assert_not_called()
         self.assertEqual(self.events[-1]["outcome"], "policy_error")
+
+    def test_real_runner_enforces_output_limit_during_capture(self):
+        with self.assertRaises(_OutputLimitExceeded):
+            _run_bounded([sys.executable, "-c", "print('x' * 1000)"],
+                cwd=str(self.worker_dir), env=os.environ.copy(), timeout=5, output_limit=128)
 
     def test_runner_timeout_is_audited(self):
         self.runner.side_effect = subprocess.TimeoutExpired(cmd="worker", timeout=45)
