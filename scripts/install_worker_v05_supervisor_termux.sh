@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 ROOT="$HOME/flybrain"
-COMMIT="0de7190e50b5a47d5ae77c4b7d2ad0838b9e1e3f"
+COMMIT="0d224883aff16d94c5977fe3644c89d3238a604f"
 RAW="https://raw.githubusercontent.com/ramysaid721-sudo/termux-agent-browser/$COMMIT"
 TMP="$(mktemp -d "$ROOT/.worker-v05-supervisor-install.XXXXXX")"
 BACKUP=""
@@ -59,9 +59,9 @@ expected = {
 "flybrain-worker/test_worker_supervisor_integration.py":"20baeb8171a49e39ae7197349b9430ead86ed29b",
 "flybrain-browser/audit_journal.py":"e42984fd31ba0ac036f0590bef2887439be44088",
 "flybrain-browser/test_audit_journal.py":"225adc174ad8b635bee483c438ed7b276ae376b7",
-"flybrain-orchestrator/plan_gate.py":"f741b567f0780e074acad8e4065ace16769c9b16",
-"flybrain-orchestrator/test_plan_gate.py":"ab7a768b0cf5e49c18c1cfbd6f8d413d96017364",
-"flybrain-orchestrator/README.md":"901367d75aee72e90865807dbc87cf3c641ce819",
+"flybrain-orchestrator/plan_gate.py":"23f39ef662f4ed0864385289dd09ae1ce6c3291f",
+"flybrain-orchestrator/test_plan_gate.py":"29213481d8b4ccf8fa89be4a0c3b9f306349ad9a",
+"flybrain-orchestrator/README.md":"6a446eeb643027ef0760494d154f3c9d72c2fd75",
 }
 for rel, sha in expected.items():
     data = (root / rel).read_bytes()
