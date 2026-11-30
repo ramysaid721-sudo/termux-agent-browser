@@ -202,6 +202,16 @@ hermes doctor
 This gets you browser automation working in under 5 minutes without building
 anything. Hermes connects to Chromium directly via CDP.
 
+### Step 0 — Inspect the phone first
+
+After cloning this fork, run the read-only diagnostic script before installing Chromium or Rust:
+
+```bash
+bash scripts/device-diagnostics.sh
+```
+
+It reports Android version, CPU architecture, memory, free storage, Termux package state, and whether a local CDP endpoint already exists. It does not upload data or install packages.
+
 ### Step 1 — Install Chromium
 
 ```bash
