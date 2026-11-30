@@ -63,6 +63,32 @@ The audit callback passed to the orchestrator must durably accept
 `orchestrator.plan` and `orchestrator.step` events. The updated
 `AuditJournal` in this release supports these metadata-only event types.
 
+## Optional real Chromium end-to-end verification
+
+The opt-in `test_real_cdp_integration.py` test launches a **separate headless
+Chromium process** with a fresh temporary profile and opens only
+`about:blank`. It never attaches to the user's existing browser profile.
+It then exercises the actual loopback CDP adapter through the validated
+orchestrator, explicit per-step approval, BrowserPolicy, BrowserReadOnlyToolset,
+and the metadata-only AuditJournal. The test shuts down the isolated Chromium
+process group and removes its temporary profile.
+
+The test is skipped during ordinary installation unless both explicit opt-in
+variables are set. Run it after installation:
+
+```bash
+cd ~/flybrain/flybrain-orchestrator
+FLYBRAIN_RUN_REAL_CDP_TESTS=YES \
+FLYBRAIN_REAL_CDP_TEST_APPROVAL=YES \
+python -m unittest -v test_real_cdp_integration.py
+```
+
+Chromium must be available on `PATH`. If it is installed under a non-standard
+name or location, set `FLYBRAIN_CHROMIUM_BIN` to its executable path. The test
+uses a deterministic model stub, not a live model provider; it verifies the
+real browser transport and execution/policy/audit path without sending data
+to an external model service. The regular Model Gateway tests remain separate.
+
 ## Deliberate boundaries
 
 This release does not implement shell execution, file writes, network scanning,
