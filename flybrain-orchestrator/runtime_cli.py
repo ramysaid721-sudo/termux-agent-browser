@@ -44,7 +44,7 @@ def _private_directory(path: Path) -> None:
         raise RuntimeError("FlyBrain private directory owner mismatch")
 
 
-ANSI_ESCAPE_RE = re.compile(r"\\x1B(?:[@-Z\\\\-_]|\\[[0-?]*[ -/]*[@-~])")
+ANSI_ESCAPE_RE = re.compile(chr(27) + r"\[[0-?]*[ -/]*[@-~]")
 
 
 def _safe_console_text(value: Any, limit: int = 400) -> str:
