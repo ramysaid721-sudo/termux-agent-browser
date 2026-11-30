@@ -115,7 +115,7 @@ class RuntimeInventoryTests(unittest.TestCase):
                     with mock.patch.dict(inventory.os.environ, {"PREFIX": prefix, "HOME": prefix}):
                         result = inventory.service_health()
             self.assertEqual(result["chromium_headless"], "running")
-            self.assertEqual(result["chromium_candidates"], [{"name": "chromium", "status": "running"}])
+            self.assertEqual(result["chromium_candidates"], [{"name": "chromium", "service_directory": str(service_dir), "status": "running"}])
             self.assertIn("ssh-agent", result["service_directories"][0]["service_names"])
             self.assertEqual(run.call_args.args[0][-1], "chromium")
             self.assertEqual(run.call_args.kwargs["env"]["SVDIR"], str(service_dir))
