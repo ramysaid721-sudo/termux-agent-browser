@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 ROOT="$HOME/flybrain"
-COMMIT="b9af2ff1bb2636dacd82c7c253aa4e1143100d02"
+COMMIT="46dc66ab875dc0277b28c582baf3c72feee81a28"
 RAW="https://raw.githubusercontent.com/ramysaid721-sudo/termux-agent-browser/$COMMIT"
 TMP="$(mktemp -d "$ROOT/.worker-v05-supervisor-install.XXXXXX")"
 BACKUP=""
@@ -33,6 +33,7 @@ FILES=(
   "flybrain-worker/worker_supervisor.py"
   "flybrain-worker/test_worker_supervisor.py"
   "flybrain-worker/test_worker_policy.py"
+  "flybrain-worker/test_worker_supervisor_integration.py"
   "flybrain-browser/audit_journal.py"
   "flybrain-browser/test_audit_journal.py"
 )
@@ -52,6 +53,7 @@ expected = {
 "flybrain-worker/worker_supervisor.py":"9ae2da23ffd7abfc5168d53b47362f92ea62f3d9",
 "flybrain-worker/test_worker_supervisor.py":"4d639517a965b8ea868fea268cb4853cbbd87dcf",
 "flybrain-worker/test_worker_policy.py":"c089dfddee696e6d75e4ad3852277f44f3bb2925",
+"flybrain-worker/test_worker_supervisor_integration.py":"20baeb8171a49e39ae7197349b9430ead86ed29b",
 "flybrain-browser/audit_journal.py":"e42984fd31ba0ac036f0590bef2887439be44088",
 "flybrain-browser/test_audit_journal.py":"225adc174ad8b635bee483c438ed7b276ae376b7",
 }
@@ -72,7 +74,8 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
 (
   cd "$TMP/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
-    test_worker_supervisor.py test_worker_policy.py
+    test_worker_supervisor.py test_worker_policy.py \\
+    test_worker_supervisor_integration.py
 )
 (
   cd "$TMP/flybrain-browser"
