@@ -42,6 +42,9 @@ jobs:
           grep -q 'HOST="127.0.0.1"' services/chromium/run
           ! grep -R -- '--remote-debugging-address=0.0.0.0' scripts services
           ! grep -q 'CHROMIUM_ARGS' services/chromium/run
+          grep -q 'USER_DATA="${HOME}/.config/flybrain-chromium"' services/chromium/run
+          grep -q 'chmod 700 "\$USER_DATA"' services/chromium/run
+          ! grep -q 'rm -f' services/chromium/finish
       - name: Check Android patch path
         run: |
           test -f patches/agent-browser-android.patch
