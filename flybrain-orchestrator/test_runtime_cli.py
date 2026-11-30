@@ -1,6 +1,6 @@
 import unittest
 
-from runtime_cli import InteractiveApproval
+from runtime_cli import InteractiveApproval, confirm_model_transfer
 
 
 class FakePolicy:
@@ -68,6 +68,52 @@ class RuntimeCliTests(unittest.TestCase):
         self.assertFalse(approval(request))
         self.assertEqual(policy.grants, [])
 
+
+
+    def test_model_transfer_shows_exact_endpoint_and_model_before_yes(self):
+        class Gateway:
+            base_url = "https://models.example/v1"
+            model = "planner-v2"
+        shown = []
+        accepted = confirm_model_transfer(
+            Gateway(), input_fn=lambda _: "YES", output_fn=shown.append
+        )
+        self.assertTrue(accepted)
+        joined = "\n".join(shown)
+        self.assertIn("https://models.example/v1", joined)
+        self.assertIn("planner-v2", joined)
+        self.assertIn("task goal will be sent", joined)
+        self.assertIn("API credentials are not displayed", joined)
+
+    def test_model_transfer_rejects_non_exact_answer(self):
+        class Gateway:
+            base_url = "https://models.example/v1"
+            model = "planner-v2"
+        self.assertFalse(confirm_model_transfer(
+            Gateway(), input_fn=lambda _: "yes", output_fn=lambda _: None
+        ))
+
+    def test_model_transfer_rejects_noninteractive_input(self):
+        class Gateway:
+            base_url = "http://127.0.0.1:11434/v1"
+            model = "local-model"
+        def no_input(_):
+            raise EOFError()
+        self.assertFalse(confirm_model_transfer(
+            Gateway(), input_fn=no_input, output_fn=lambda _: None
+        ))
+
+    def test_model_transfer_sanitizes_terminal_control_characters(self):
+        class Gateway:
+            base_url = "https://models.example/\x1b[31mprivate\x1b[0m"
+            model = "planner\x1b[31m-v2"
+        shown = []
+        self.assertTrue(confirm_model_transfer(
+            Gateway(), input_fn=lambda _: "YES", output_fn=shown.append
+        ))
+        joined = "\n".join(shown)
+        self.assertNotIn("\x1b", joined)
+        self.assertIn("https://models.example/private", joined)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
