@@ -10,9 +10,8 @@ against a small, explicit capability allowlist.
 
 - `browser.chromium.list_pages`: no arguments; browser-read permission.
 - `browser.chromium.read_page_text`: one validated local target ID; browser-read permission.
-- `worker.v05.run_once`: no arguments; worker-execute permission.
 
-Every step is marked as requiring approval and non-autonomous. A plan cannot
+Every browser step is marked as requiring approval and non-autonomous. Generic `worker.v05.run_once` is deliberately excluded: it can claim any pending queue task, so it must remain under a separate trusted, task-scoped host decision. A plan cannot
 supply its own session identity, approval ID, permission, executable path,
 command, or arbitrary adapter name. The trusted host supplies the session ID.
 
