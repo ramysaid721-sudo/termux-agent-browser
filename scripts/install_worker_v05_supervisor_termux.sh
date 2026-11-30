@@ -168,7 +168,8 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
   "$ROOT/flybrain-orchestrator/runtime_cli.py" \
   "$ROOT/flybrain-orchestrator/test_runtime_integration.py" \
   "$ROOT/flybrain-orchestrator/test_real_cdp_integration.py" \
-  "$ROOT/flybrain-orchestrator/test_model_gateway_http_integration.py"
+  "$ROOT/flybrain-orchestrator/test_model_gateway_http_integration.py" \
+  "$ROOT/flybrain-orchestrator/test_full_model_browser_e2e.py"
 (
   cd "$ROOT/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
@@ -183,6 +184,7 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
   cd "$ROOT/flybrain-orchestrator"
   python -m py_compile plan_gate.py test_plan_gate.py
   python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py test_runtime_integration.py test_real_cdp_integration.py test_model_gateway_http_integration.py
+  FLYBRAIN_RUN_FULL_E2E_TESTS=YES FLYBRAIN_FULL_E2E_APPROVAL=YES python -m unittest -v test_full_model_browser_e2e.py
 )
 
 echo "INSTALLATION: PASS"
