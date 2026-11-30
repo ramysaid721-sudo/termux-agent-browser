@@ -117,6 +117,8 @@ class OpenAICompatibleModelGateway:
         data = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
         api_key = self._environ.get(self.api_key_env, "")
+        if not isinstance(api_key, str) or len(api_key) > 8192 or any(ord(ch) < 32 or ord(ch) == 127 for ch in api_key):
+            raise ModelGatewayError("Configured model credential is invalid")
         if api_key:
             headers["Authorization"] = "Bearer " + api_key
         request = urllib.request.Request(
