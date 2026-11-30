@@ -1,0 +1,32 @@
+name: FlyBrain Termux integration tests
+
+on:
+  push:
+    branches:
+      - flybrain-termux-integration-v01
+  pull_request:
+    branches:
+      - flybrain/bridge-v0.1
+
+permissions:
+  contents: read
+
+jobs:
+  termux-runtime-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile Termux integration modules
+        working-directory: flybrain-termux
+        run: python -m py_compile runtime_inventory.py tool_registry.py test_runtime_inventory.py test_tool_registry.py
+      - name: Run isolated Termux integration tests
+        working-directory: flybrain-termux
+        run: python -m unittest -v test_runtime_inventory.py test_tool_registry.py
