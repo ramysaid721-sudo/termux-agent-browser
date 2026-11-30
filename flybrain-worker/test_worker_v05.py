@@ -81,6 +81,18 @@ class WorkerV05Tests(unittest.TestCase):
         self.assertEqual(w.recover_tasks()["failed"],1)
         self.assertEqual(self.row("tasks")["status"],"failed")
 
+    def test_exhausted_oldest_task_does_not_block_next_pending_task(self):
+        self.add(task_id="exhausted")
+        self.add(task_id="available")
+        with w.session() as db:
+            db.execute("""INSERT INTO worker_state
+                (task_id,worker_id,lease_until,attempts,max_attempts,updated,generation)
+                VALUES('exhausted','old',0,3,3,1,3)""")
+        claimed=w.claim_task(worker_id="new")
+        self.assertEqual(claimed["id"],"available")
+        self.assertEqual(self.row("tasks","exhausted")["status"],"failed")
+        self.assertEqual(self.row("tasks","available")["status"],"running")
+
     def test_orphaned_running_fails(self):
         self.add(status="running")
         self.assertEqual(w.recover_tasks()["orphaned"],1)
