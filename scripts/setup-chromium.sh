@@ -13,8 +13,6 @@ RUNSV_PID_FILE="${PREFIX}/var/run/flybrain-browser-runsvdir.pid"
 LOG_DIR="${HOME}/.cache/flybrain-browser"
 RUNSV_LOG="${LOG_DIR}/runsvdir.log"
 CDP_URL="http://127.0.0.1:9222/json/version"
-CHROMIUM_USER="${CHROMIUM_USER:-${HOME}/.config/flybrain-chromium}"
-export CHROMIUM_USER
 
 info() { printf '[INFO] %s\n' "$*"; }
 ok() { printf '[PASS] %s\n' "$*"; }
