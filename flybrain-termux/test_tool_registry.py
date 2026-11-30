@@ -23,6 +23,16 @@ class ToolRegistryTests(unittest.TestCase):
                     "authorized_target_only", "lab_or_explicit_approval"
                 })
 
+    def test_python_modules_are_discovered_without_importing_them(self):
+        seen = []
+        def fake_find_spec(name):
+            seen.append(name)
+            return object() if name in {"requests", "bs4"} else None
+        result = tool_registry.discover_python_modules(find_spec=fake_find_spec)
+        self.assertEqual(seen, [item["module"] for item in tool_registry.PYTHON_MODULES])
+        self.assertTrue(next(x for x in result if x["module"] == "requests")["available"])
+        self.assertFalse(next(x for x in result if x["module"] == "websocket")["available"])
+
     def test_all_tool_definitions_have_explicit_permission_class(self):
         for item in tool_registry.TOOL_DEFINITIONS:
             self.assertTrue(item["id"])
