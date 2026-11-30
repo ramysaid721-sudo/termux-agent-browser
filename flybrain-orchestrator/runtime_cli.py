@@ -1,0 +1,145 @@
+"""Interactive, local-only approval host for FlyBrain's read-only browser agent.
+
+The only outbound request is the explicitly acknowledged model-planning call.
+Browser actions remain loopback-only and independently policy-gated.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import stat
+import sys
+import uuid
+from pathlib import Path
+from typing import Any, Callable
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+BROWSER_DIR = ROOT / "flybrain-browser"
+for candidate in (str(HERE), str(BROWSER_DIR)):
+    if candidate not in sys.path:
+        sys.path.insert(0, candidate)
+
+from model_gateway import OpenAICompatibleModelGateway
+from orchestrator import FlyBrainOrchestrator, OrchestratorError
+from audit_journal import AuditJournal
+from browser_toolset import BrowserReadOnlyToolset
+from policy_engine import BrowserPolicy
+
+
+def _private_directory(path: Path) -> None:
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        path.mkdir(mode=0o700)
+        info = path.lstat()
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+        raise RuntimeError("FlyBrain private directory is not a real directory")
+    if info.st_mode & 0o077:
+        raise RuntimeError("FlyBrain private directory permissions must be 0700")
+    if hasattr(os, "getuid") and info.st_uid != os.getuid():
+        raise RuntimeError("FlyBrain private directory owner mismatch")
+
+
+class InteractiveApproval:
+    """Prompt for exact step approval, then issue a one-use browser grant."""
+
+    def __init__(self, *, policy: BrowserPolicy, input_fn: Callable[[str], str] = input,
+                 output_fn: Callable[[str], None] = print) -> None:
+        self.policy = policy
+        self.input_fn = input_fn
+        self.output_fn = output_fn
+
+    def __call__(self, request: dict[str, Any]) -> bool:
+        capability = request.get("capability_id")
+        session_id = request.get("session_id")
+        step_id = request.get("step_id")
+        arguments = request.get("arguments")
+        if (capability not in {"browser.chromium.list_pages", "browser.chromium.read_page_text"}
+                or not isinstance(session_id, str) or not session_id
+                or not isinstance(step_id, str) or not step_id
+                or not isinstance(arguments, dict)
+                or request.get("autonomous") is not False
+                or request.get("requires_approval") is not True):
+            return False
+        target_ids = set()
+        if capability == "browser.chromium.read_page_text":
+            target_id = arguments.get("target_id")
+            if not isinstance(target_id, str):
+                return False
+            target_ids.add(target_id)
+        self.output_fn("")
+        self.output_fn("FlyBrain requests one read-only browser operation:")
+        self.output_fn("  Step: " + step_id)
+        self.output_fn("  Capability: " + capability)
+        if target_ids:
+            self.output_fn("  Browser target: " + next(iter(target_ids)))
+        answer = self.input_fn("Approve this exact operation? Type YES: ")
+        if answer != "YES":
+            return False
+        approval_id = str(uuid.uuid4())
+        try:
+            self.policy.grant(
+                approval_id=approval_id,
+                session_id=session_id,
+                capabilities={capability},
+                target_ids=target_ids,
+                ttl_seconds=90,
+                max_uses=1,
+            )
+        except Exception:
+            return False
+        return True
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Run one explicitly approved FlyBrain read-only browser plan."
+    )
+    parser.add_argument("--goal", required=True, help="Task goal sent to the configured model endpoint")
+    parser.add_argument(
+        "--confirm-model-transfer", action="store_true",
+        help="Acknowledge that --goal will be sent to FLYBRAIN_MODEL_BASE_URL",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if not args.confirm_model_transfer:
+        print("Refusing model request: rerun with --confirm-model-transfer after reviewing the configured endpoint.")
+        return 2
+
+    private_root = Path.home() / ".flybrain"
+    audit_dir = private_root / "audit"
+    try:
+        _private_directory(private_root)
+        _private_directory(audit_dir)
+        journal = AuditJournal(audit_dir / "events.sqlite3")
+        browser_policy = BrowserPolicy()
+        session_id = str(uuid.uuid4())
+        browser_tools = BrowserReadOnlyToolset(
+            session_id=session_id,
+            policy_gate=browser_policy,
+            audit_log=journal,
+        )
+        gateway = OpenAICompatibleModelGateway()
+        approval = InteractiveApproval(policy=browser_policy)
+        agent = FlyBrainOrchestrator(
+            model_gateway=gateway,
+            browser_tools=browser_tools,
+            approval_gate=approval,
+            audit_log=journal,
+        )
+        result = agent.run(goal=args.goal, session_id=session_id)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        print("AUDIT_CHAIN_VALID: " + ("YES" if journal.verify() else "NO"))
+        return 0 if result["status"] == "completed" else 1
+    except (ValueError, RuntimeError, OrchestratorError) as exc:
+        print("FLYBRAIN_ERROR: " + str(exc))
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
