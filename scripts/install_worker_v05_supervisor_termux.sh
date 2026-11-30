@@ -73,7 +73,7 @@ expected = {
 "flybrain-browser/policy_engine.py":"7f92ec1be91b60ec80871e320c986fd33e8684d0",
 "flybrain-orchestrator/plan_gate.py":"23f39ef662f4ed0864385289dd09ae1ce6c3291f",
 "flybrain-orchestrator/test_plan_gate.py":"29213481d8b4ccf8fa89be4a0c3b9f306349ad9a",
-"flybrain-orchestrator/README.md":"9a4804940d0b530edf3a9cdecfa030b5b78d758e",
+"flybrain-orchestrator/README.md":"4541e3c24b294b166b102f24782b2e3b86bbd08e",
 "flybrain-orchestrator/model_gateway.py":"88c0d63e1ea1dff6be2c300c83f88f9edd76546d",
 "flybrain-orchestrator/test_model_gateway.py":"81d2a89244492e156763017aa9488c2fb15dcd17",
 "flybrain-orchestrator/orchestrator.py":"4b235b471917a5fff2b9ee9828b1b20d0f191986",
@@ -112,7 +112,7 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
 (
   cd "$TMP/flybrain-orchestrator"
   python -m py_compile plan_gate.py test_plan_gate.py
-  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py test_runtime_cli.py
+  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py
 )
 echo "STAGING_VALIDATION: PASS"
 
@@ -166,7 +166,7 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
 (
   cd "$ROOT/flybrain-orchestrator"
   python -m py_compile plan_gate.py test_plan_gate.py
-  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py
+  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py
 )
 
 echo "INSTALLATION: PASS"
