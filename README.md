@@ -90,34 +90,36 @@ This repo fills that gap. It provides:
 Lower-RAM devices (3 GB or less) can still run the CDP service but may need
 the memory tuning flags described in Troubleshooting.
 
-## For Agents (Autonomous Installation)
+## For Automated Setup Workflows (Operator-Confirmed)
 
 If you're preparing browser automation on a Termux device, begin with the read-only plan. Installation requires a separate explicit command and confirmation after reviewing the APT simulation.
 
 ### Quick Setup (Tier 1: CDP-only, no build required)
 
 ```bash
-# Clone this repo
 cd ~
 git clone -b flybrain-hermes-safe-cdp https://github.com/ramysaid721-sudo/termux-agent-browser.git
 cd termux-agent-browser
 
-# Read-only package plan first (default action; no install)
+# Read-only checks and package plan
+bash scripts/device-diagnostics.sh
 bash scripts/setup-chromium.sh plan
 
-# Only after reviewing the simulated package transaction:
+# If the X11 repository is absent, this asks for INSTALL_X11,
+# installs only x11-repo, refreshes indexes, and stops.
 bash scripts/setup-chromium.sh install
 
-# Verify CDP is running on loopback only
+# Re-run the plan after enabling X11 and inspect the exact APT transaction.
+bash scripts/setup-chromium.sh plan
+
+# Re-run install; type INSTALL only after reviewing the transaction.
+bash scripts/setup-chromium.sh install
+
+# Verify and stop when finished
 curl --fail --silent http://127.0.0.1:9222/json/version
-
-# Stop the dedicated browser service when not needed
+bash scripts/setup-chromium.sh status
 bash scripts/setup-chromium.sh stop
-
-# Hermes persistent CDP config (optional):
-# browser:
-#   cdp_url: http://127.0.0.1:9222
-# ```
+```
 
 ### Full Setup (Tier 2: agent-browser with richer features)
 
@@ -481,7 +483,8 @@ pgrep -a chromium-browser
 - Verify Chromium is actually listening on the expected port
 - Start Chromium manually to see crash errors:
   ```bash
-  chromium-browser --headless --no-sandbox --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir="$HOME/.config/flybrain-chromium" about:blank
+  bash scripts/setup-chromium.sh start
+  bash scripts/setup-chromium.sh status
   ```
 - Add a connection wait loop in your startup script:
   ```bash
@@ -550,6 +553,6 @@ Apache 2.0 — see [LICENSE](LICENSE).
 
 ## Security and installation notes
 
-Before installing, read [docs/SECURITY_AND_SETUP.md](docs/SECURITY_AND_SETUP.md). The setup script uses a dedicated Chromium profile and binds CDP to 127.0.0.1 only. Do not expose port 9222 to a LAN or public network. Termux Chromium currently requires --no-sandbox, which reduces renderer isolation; keep this browser dedicated to automation and stop it when not in use. The build script uses this fork's actual patch path and aborts if the patch conflicts with upstream instead of silently skipping it.
+Before installing, read [docs/SECURITY_AND_SETUP.md](docs/SECURITY_AND_SETUP.md). The setup script uses a private, dedicated Chromium profile and binds CDP to 127.0.0.1 only. Do not expose port 9222 to a LAN or public network. Termux Chromium currently requires --no-sandbox, which reduces renderer isolation; keep this browser dedicated to automation and stop it when not in use. The build script uses this fork's actual patch path and aborts if the patch conflicts with upstream instead of silently skipping it.
 
 The commands in this repository have not been executed on your phone. Installation and compatibility still require a local device check.
