@@ -1,0 +1,32 @@
+name: FlyBrain browser adapter tests
+
+on:
+  push:
+    branches:
+      - flybrain-cdp-probe-v01
+  pull_request:
+    branches:
+      - flybrain/bridge-v0.1
+
+permissions:
+  contents: read
+
+jobs:
+  cdp-probe-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile browser probe and tests
+        working-directory: flybrain-browser
+        run: python -m py_compile cdp_probe.py test_cdp_probe.py
+      - name: Run isolated CDP probe tests
+        working-directory: flybrain-browser
+        run: python -m unittest -v test_cdp_probe.py
