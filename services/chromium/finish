@@ -1,19 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# runit finish hook. Do not kill all Chromium processes for this user:
-# other Chromium instances may belong to unrelated user sessions.
+# runit finish hook. Never delete profile files or terminate unrelated processes.
 set -euo pipefail
 
 EXIT_CODE="${1:-unknown}"
 SIGNAL="${2:-0}"
 TERMINATED="${3:-no}"
-USER_DATA="${CHROMIUM_USER:-${HOME}/.config/flybrain-chromium}"
 
-printf 'chromium-headless stopped: exit_code=%s signal=%s terminated=%s\n' "$EXIT_CODE" "$SIGNAL" "$TERMINATED"
-
-# The profile is dedicated to this service. Remove only stale singleton
-# metadata after Chromium exits; never terminate unrelated browser processes.
-if [ -d "$USER_DATA" ]; then
-  for f in SingletonLock SingletonSocket SingletonCookie; do
-    rm -f "${USER_DATA}/${f}"
-  done
-fi
+printf 'chromium-headless stopped: exit_code=%s signal=%s terminated=%s\\n' "$EXIT_CODE" "$SIGNAL" "$TERMINATED"
