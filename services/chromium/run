@@ -46,5 +46,5 @@ exec chromium-browser \
     --mute-audio \
     --remote-debugging-address="${HOST}" \
     --remote-debugging-port="${PORT}" \
-    --user-data-dir="${USER_DATA}" \\
+    --user-data-dir="${USER_DATA}" \
     about:blank
