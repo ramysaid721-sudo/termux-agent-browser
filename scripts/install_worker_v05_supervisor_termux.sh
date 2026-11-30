@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 ROOT="$HOME/flybrain"
-COMMIT="179aa9c6cbd4f94436164ee10477a33e28a4fd02"
+COMMIT="d90d9c40123cafc875e31a1b1925d9eba2be2625"
 RAW="https://raw.githubusercontent.com/ramysaid721-sudo/termux-agent-browser/$COMMIT"
 TMP="$(mktemp -d "$ROOT/.worker-v05-supervisor-install.XXXXXX")"
 BACKUP=""
@@ -36,6 +36,9 @@ FILES=(
   "flybrain-worker/test_worker_supervisor_integration.py"
   "flybrain-browser/audit_journal.py"
   "flybrain-browser/test_audit_journal.py"
+  "flybrain-browser/browser_toolset.py"
+  "flybrain-browser/cdp_adapter.py"
+  "flybrain-browser/policy_engine.py"
   "flybrain-orchestrator/plan_gate.py"
   "flybrain-orchestrator/test_plan_gate.py"
   "flybrain-orchestrator/README.md"
@@ -43,6 +46,8 @@ FILES=(
   "flybrain-orchestrator/test_model_gateway.py"
   "flybrain-orchestrator/orchestrator.py"
   "flybrain-orchestrator/test_orchestrator.py"
+  "flybrain-orchestrator/runtime_cli.py"
+  "flybrain-orchestrator/test_runtime_cli.py"
 )
 
 for path in "${FILES[@]}"; do download "$path"; done
@@ -63,6 +68,9 @@ expected = {
 "flybrain-worker/test_worker_supervisor_integration.py":"20baeb8171a49e39ae7197349b9430ead86ed29b",
 "flybrain-browser/audit_journal.py":"5ed78489d12e4aa9590c838c5848f34293e159cd",
 "flybrain-browser/test_audit_journal.py":"277fcb8683566caeff3cad9e1e0ec03e9f1bd522",
+"flybrain-browser/browser_toolset.py":"4aef3ab9d6a96bd146edd9663266f731a61829a0",
+"flybrain-browser/cdp_adapter.py":"6d81c5ce7cab3f8369180eab853c838a4197befc",
+"flybrain-browser/policy_engine.py":"7f92ec1be91b60ec80871e320c986fd33e8684d0",
 "flybrain-orchestrator/plan_gate.py":"23f39ef662f4ed0864385289dd09ae1ce6c3291f",
 "flybrain-orchestrator/test_plan_gate.py":"29213481d8b4ccf8fa89be4a0c3b9f306349ad9a",
 "flybrain-orchestrator/README.md":"9a4804940d0b530edf3a9cdecfa030b5b78d758e",
@@ -70,6 +78,8 @@ expected = {
 "flybrain-orchestrator/test_model_gateway.py":"81d2a89244492e156763017aa9488c2fb15dcd17",
 "flybrain-orchestrator/orchestrator.py":"4b235b471917a5fff2b9ee9828b1b20d0f191986",
 "flybrain-orchestrator/test_orchestrator.py":"7bbb4d048176fd9f6e9707d2aab9a3efefbe6c7b",
+"flybrain-orchestrator/runtime_cli.py":"079c305011b3807079b5f5023628bc57347a0724",
+"flybrain-orchestrator/test_runtime_cli.py":"cdaf8d343faa0b8fe93e53f43dec0ee574972289",
 }
 for rel, sha in expected.items():
     data = (root / rel).read_bytes()
@@ -87,7 +97,8 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
   "$TMP/flybrain-browser/audit_journal.py" \
   "$TMP/flybrain-orchestrator/plan_gate.py" \
   "$TMP/flybrain-orchestrator/model_gateway.py" \
-  "$TMP/flybrain-orchestrator/orchestrator.py"
+  "$TMP/flybrain-orchestrator/orchestrator.py" \\
+  "$TMP/flybrain-orchestrator/runtime_cli.py"
 (
   cd "$TMP/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
@@ -101,7 +112,7 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
 (
   cd "$TMP/flybrain-orchestrator"
   python -m py_compile plan_gate.py test_plan_gate.py
-  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py
+  python -m unittest -v test_plan_gate.py test_model_gateway.py test_orchestrator.py test_runtime_cli.py test_runtime_cli.py
 )
 echo "STAGING_VALIDATION: PASS"
 
@@ -140,7 +151,8 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
   "$ROOT/flybrain-browser/audit_journal.py" \
   "$ROOT/flybrain-orchestrator/plan_gate.py" \
   "$ROOT/flybrain-orchestrator/model_gateway.py" \
-  "$ROOT/flybrain-orchestrator/orchestrator.py"
+  "$ROOT/flybrain-orchestrator/orchestrator.py" \\
+  "$ROOT/flybrain-orchestrator/runtime_cli.py"
 (
   cd "$ROOT/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
