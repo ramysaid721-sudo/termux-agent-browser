@@ -21,42 +21,25 @@ read.
 
 ## Run on the phone
 
-From the repository root inside Termux:
-
 ```bash
 python flybrain-termux/runtime_inventory.py --pretty
-```
-
-Or use the wrapper:
-
-```bash
 bash scripts/flybrain-termux-doctor.sh
 ```
 
 The output is JSON. Review it locally before sharing it; package names and
 filesystem paths may reveal details about the device environment.
 
-## Safety
+## Safety and registry semantics
 
-- Read-only: no package installation or upgrade.
-- Does not start, stop, or restart services.
-- Does not modify FlyBrain source, databases, token files, or Chromium profile.
-- Does not run Nmap, SQLMap, Nikto, Nuclei, or any other scanner.
-- Tool registry discovery checks executable presence only. It does not execute
-  the tools.
-- No network request is made except the bounded loopback-only CDP identity
-  request to 127.0.0.1:9222/json/version.
-- Uses only the Python standard library.
+Discovery is read-only: no packages are installed, services are changed, task
+databases or token files are modified, or security scanners executed. Tool
+discovery checks executable presence only and does not authorize execution.
 
-## Tool registry semantics
-
-Each discovered tool is described by a stable capability ID, an executable,
-a domain, and a permission class. Discovery does not authorize execution.
-The future orchestrator must validate target scope, arguments, timeouts,
-output limits, and approval policy before invoking an adapter.
-
-Browser page listing and text reading are declared in the registry but remain disabled for execution until a real policy gate and durable audit writer are supplied. Reading page text is classified as sensitive output.\n\nSecurity tools are never autonomous by default. Network and web assessments
-must be limited to authorized targets, with explicit scope and bounded settings.
+Browser page listing and text reading remain disabled in the registry until
+the actual orchestrator connects a verified session model, explicit approval,
+the policy gate, and durable audit journal. Reading page text is sensitive
+output. Security tools are never autonomous by default and require authorized
+targets and bounded settings.
 
 ## Tests
 
@@ -66,12 +49,7 @@ python -m py_compile runtime_inventory.py tool_registry.py test_runtime_inventor
 python -m unittest -v test_runtime_inventory.py test_tool_registry.py
 ```
 
-Tests use mocks and synthetic responses. They do not require a live Chromium
-instance, install packages, or contact external hosts.
-
-## Current integration boundary
-
-This is a local inventory and capability-discovery layer. It does not yet
-connect the Termux runtime to a cloud model, expose browser actions through the
-Bridge, or replace TinyFish. Those require the policy-enforced orchestrator,
-a verified worker CLI, and a separate authenticated task-delivery channel.
+This layer does not yet connect Termux to a cloud model, expose browser actions
+through the Bridge, or replace TinyFish. Those require the policy-enforced
+orchestrator, a verified worker interface, and a separate authenticated
+task-delivery channel.
