@@ -6,4 +6,4 @@ EXIT_CODE="${1:-unknown}"
 SIGNAL="${2:-0}"
 TERMINATED="${3:-no}"
 
-printf 'chromium-headless stopped: exit_code=%s signal=%s terminated=%s\\n' "$EXIT_CODE" "$SIGNAL" "$TERMINATED"
+printf 'chromium-headless stopped: exit_code=%s signal=%s terminated=%s\n' "$EXIT_CODE" "$SIGNAL" "$TERMINATED"
