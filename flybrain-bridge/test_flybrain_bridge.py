@@ -1,6 +1,5 @@
 import importlib.util
 import json
-import os
 import sqlite3
 import tempfile
 import threading
@@ -104,6 +103,21 @@ class BridgeTokenTests(unittest.TestCase):
     def test_rejects_short_existing_token(self):
         self.token_file.write_text("short", encoding="utf-8")
         self.token_file.chmod(0o600)
+        with self.assertRaises(RuntimeError):
+            bridge.load_or_create_token()
+
+    def test_rejects_token_symlink(self):
+        target = self.config / "target"
+        target.write_text("x" * 48, encoding="utf-8")
+        target.chmod(0o600)
+        self.token_file.symlink_to(target)
+        with self.assertRaises(RuntimeError):
+            bridge.load_or_create_token()
+
+    def test_rejects_config_directory_symlink(self):
+        real_config = self.config.with_name("real-config")
+        self.config.rename(real_config)
+        self.config.symlink_to(real_config, target_is_directory=True)
         with self.assertRaises(RuntimeError):
             bridge.load_or_create_token()
 
