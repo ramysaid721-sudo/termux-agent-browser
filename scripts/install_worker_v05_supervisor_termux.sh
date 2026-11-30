@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 ROOT="$HOME/flybrain"
-COMMIT="46dc66ab875dc0277b28c582baf3c72feee81a28"
+COMMIT="0d224883aff16d94c5977fe3644c89d3238a604f"
 RAW="https://raw.githubusercontent.com/ramysaid721-sudo/termux-agent-browser/$COMMIT"
 TMP="$(mktemp -d "$ROOT/.worker-v05-supervisor-install.XXXXXX")"
 BACKUP=""
@@ -15,7 +15,7 @@ cleanup() { rm -rf "$TMP"; }
 trap cleanup EXIT
 
 mkdir -p "$ROOT"
-mkdir -p "$TMP/flybrain-worker" "$TMP/flybrain-browser"
+mkdir -p "$TMP/flybrain-worker" "$TMP/flybrain-browser" "$TMP/flybrain-orchestrator"
 
 download() {
   local path="$1"
@@ -36,6 +36,9 @@ FILES=(
   "flybrain-worker/test_worker_supervisor_integration.py"
   "flybrain-browser/audit_journal.py"
   "flybrain-browser/test_audit_journal.py"
+  "flybrain-orchestrator/plan_gate.py"
+  "flybrain-orchestrator/test_plan_gate.py"
+  "flybrain-orchestrator/README.md"
 )
 
 for path in "${FILES[@]}"; do download "$path"; done
@@ -56,6 +59,9 @@ expected = {
 "flybrain-worker/test_worker_supervisor_integration.py":"20baeb8171a49e39ae7197349b9430ead86ed29b",
 "flybrain-browser/audit_journal.py":"e42984fd31ba0ac036f0590bef2887439be44088",
 "flybrain-browser/test_audit_journal.py":"225adc174ad8b635bee483c438ed7b276ae376b7",
+"flybrain-orchestrator/plan_gate.py":"23f39ef662f4ed0864385289dd09ae1ce6c3291f",
+"flybrain-orchestrator/test_plan_gate.py":"29213481d8b4ccf8fa89be4a0c3b9f306349ad9a",
+"flybrain-orchestrator/README.md":"6a446eeb643027ef0760494d154f3c9d72c2fd75",
 }
 for rel, sha in expected.items():
     data = (root / rel).read_bytes()
@@ -70,7 +76,8 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
   "$TMP/flybrain-worker/worker_cli.py" \
   "$TMP/flybrain-worker/worker_policy.py" \
   "$TMP/flybrain-worker/worker_supervisor.py" \
-  "$TMP/flybrain-browser/audit_journal.py"
+  "$TMP/flybrain-browser/audit_journal.py" \
+  "$TMP/flybrain-orchestrator/plan_gate.py"
 (
   cd "$TMP/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
@@ -81,9 +88,14 @@ python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
   cd "$TMP/flybrain-browser"
   python -m unittest -v test_audit_journal.py
 )
+(
+  cd "$TMP/flybrain-orchestrator"
+  python -m py_compile plan_gate.py test_plan_gate.py
+  python -m unittest -v test_plan_gate.py
+)
 echo "STAGING_VALIDATION: PASS"
 
-mkdir -p "$ROOT/flybrain-worker" "$ROOT/flybrain-browser"
+mkdir -p "$ROOT/flybrain-worker" "$ROOT/flybrain-browser" "$ROOT/flybrain-orchestrator"
 BACKUP="$ROOT/backup_worker_v05_supervisor_$(date +%Y%m%d_%H%M%S)"
 mkdir -m 700 "$BACKUP"
 for path in "${FILES[@]}"; do
@@ -115,15 +127,22 @@ python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
   "$ROOT/flybrain-worker/worker_cli.py" \
   "$ROOT/flybrain-worker/worker_policy.py" \
   "$ROOT/flybrain-worker/worker_supervisor.py" \
-  "$ROOT/flybrain-browser/audit_journal.py"
+  "$ROOT/flybrain-browser/audit_journal.py" \
+  "$ROOT/flybrain-orchestrator/plan_gate.py"
 (
   cd "$ROOT/flybrain-worker"
   python -m unittest -v test_worker_v05.py test_worker_cli.py \
-    test_worker_supervisor.py test_worker_policy.py
+    test_worker_supervisor.py test_worker_policy.py \
+    test_worker_supervisor_integration.py
 )
 (
   cd "$ROOT/flybrain-browser"
   python -m unittest -v test_audit_journal.py
+)
+(
+  cd "$ROOT/flybrain-orchestrator"
+  python -m py_compile plan_gate.py test_plan_gate.py
+  python -m unittest -v test_plan_gate.py
 )
 
 echo "INSTALLATION: PASS"
