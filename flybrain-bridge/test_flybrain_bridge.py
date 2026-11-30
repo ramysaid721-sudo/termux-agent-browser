@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import socket
 import sqlite3
 import tempfile
 import threading
@@ -215,6 +216,22 @@ class BridgeHttpTests(unittest.TestCase):
             "/v1/tasks/diagnostic", method="POST", body=body, headers=headers
         )
         self.assertEqual(status, 400)
+
+    def test_duplicate_content_length_rejected(self):
+        request = (
+            "POST /v1/tasks/diagnostic HTTP/1.1\r\n"
+            "Host: 127.0.0.1\r\n"
+            f"Authorization: Bearer {self.token}\r\n"
+            "Content-Type: application/json\r\n"
+            "Content-Length: 2\r\n"
+            "Content-Length: 2\r\n"
+            "Connection: close\r\n\r\n"
+            "{}"
+        ).encode("ascii")
+        with socket.create_connection(("127.0.0.1", self.server.server_port), timeout=3) as client:
+            client.sendall(request)
+            response = client.recv(4096)
+        self.assertIn(b"400", response.split(b"\\r\\n", 1)[0])
 
     def test_error_response_does_not_leak_exception(self):
         with mock.patch.object(bridge, "task_status", side_effect=RuntimeError("secret-path")):
