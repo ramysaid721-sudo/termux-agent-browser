@@ -6,7 +6,7 @@ set -euo pipefail
 EXIT_CODE="${1:-unknown}"
 SIGNAL="${2:-0}"
 TERMINATED="${3:-no}"
-USER_DATA="${CHROMIUM_USER:-${HOME}/.config/chromium-headless}"
+USER_DATA="${CHROMIUM_USER:-${HOME}/.config/flybrain-chromium}"
 
 printf 'chromium-headless stopped: exit_code=%s signal=%s terminated=%s\n' "$EXIT_CODE" "$SIGNAL" "$TERMINATED"
 
