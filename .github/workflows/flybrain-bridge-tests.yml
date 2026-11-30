@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - flybrain-bridge-hardening
+  pull_request:
+    branches:
+      - flybrain/bridge-v0.1
   workflow_dispatch:
 
 permissions:
