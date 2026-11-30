@@ -6,9 +6,9 @@ import json
 import os
 import sqlite3
 import stat
+from contextlib import closing
 from pathlib import Path
 from typing import Mapping
-
 
 GENESIS = "0" * 64
 ALLOWED_FIELDS = frozenset({"timestamp", "capability_id", "outcome", "target_id"})
@@ -43,8 +43,9 @@ def _canonical_event(event: Mapping) -> str:
 class AuditJournal:
     """Durable metadata-only journal; database and parent directory must be private.
 
-    The journal refuses symlinks, non-regular files, foreign ownership, and
-    group/world-accessible paths. It never records page text, titles, or URLs.
+    The journal refuses symlinks, non-regular files, foreign ownership, hard
+    links, and group/world-accessible paths. It never records page text, titles,
+    or URLs. SQLite connections are explicitly closed after each operation.
     """
 
     def __init__(self, path: str | os.PathLike):
@@ -63,13 +64,16 @@ class AuditJournal:
         try:
             info = self.path.lstat()
         except FileNotFoundError:
-            fd = os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-            os.close(fd)
-            info = self.path.lstat()
+            try:
+                fd = os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                os.close(fd)
+                info = self.path.lstat()
+            except OSError:
+                raise AuditJournalError("audit journal creation failed") from None
         except OSError:
             raise AuditJournalError("audit journal path is unavailable") from None
-        if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
-            raise AuditJournalError("audit journal must be a regular file")
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise AuditJournalError("audit journal must be a singly linked regular file")
         if info.st_mode & 0o077:
             raise AuditJournalError("audit journal permissions must be 0600 or stricter")
         if hasattr(os, "getuid") and info.st_uid != os.getuid():
@@ -84,7 +88,7 @@ class AuditJournal:
 
     def _initialize(self):
         try:
-            with self._connect() as db:
+            with closing(self._connect()) as db:
                 db.execute("PRAGMA journal_mode=DELETE")
                 db.execute("""CREATE TABLE IF NOT EXISTS audit_events (
                     seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -107,7 +111,7 @@ class AuditJournal:
     def append(self, event: Mapping) -> None:
         encoded = _canonical_event(event)
         try:
-            with self._connect() as db:
+            with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
                 row = db.execute(
                     "SELECT event_hash FROM audit_events ORDER BY seq DESC LIMIT 1"
@@ -125,7 +129,7 @@ class AuditJournal:
     def verify(self) -> bool:
         previous = GENESIS
         try:
-            with self._connect() as db:
+            with closing(self._connect()) as db:
                 rows = db.execute(
                     "SELECT event_json, previous_hash, event_hash FROM audit_events ORDER BY seq"
                 ).fetchall()
