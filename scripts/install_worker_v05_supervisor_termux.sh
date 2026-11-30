@@ -1,0 +1,128 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Install the pinned Worker v0.5 + one-shot supervisor candidate on Termux.
+# Downloads immutable GitHub content, verifies Git blob SHAs, tests in staging,
+# backs up replaced files, then installs. Never opens or changes flybrain.db.
+set -Eeuo pipefail
+
+ROOT="$HOME/flybrain"
+COMMIT="b9af2ff1bb2636dacd82c7c253aa4e1143100d02"
+RAW="https://raw.githubusercontent.com/ramysaid721-sudo/termux-agent-browser/$COMMIT"
+TMP="$(mktemp -d "$ROOT/.worker-v05-supervisor-install.XXXXXX")"
+BACKUP=""
+INSTALLED=0
+
+cleanup() { rm -rf "$TMP"; }
+trap cleanup EXIT
+
+mkdir -p "$ROOT"
+mkdir -p "$TMP/flybrain-worker" "$TMP/flybrain-browser"
+
+download() {
+  local path="$1"
+  curl --fail --silent --show-error --location --retry 2 \
+    "$RAW/$path" -o "$TMP/$path"
+}
+
+FILES=(
+  "flybrain-worker/worker_v05.py"
+  "flybrain-worker/test_worker_v05.py"
+  "flybrain-worker/worker_cli.py"
+  "flybrain-worker/test_worker_cli.py"
+  "flybrain-worker/CLI_README.md"
+  "flybrain-worker/worker_policy.py"
+  "flybrain-worker/worker_supervisor.py"
+  "flybrain-worker/test_worker_supervisor.py"
+  "flybrain-browser/audit_journal.py"
+  "flybrain-browser/test_audit_journal.py"
+)
+
+for path in "${FILES[@]}"; do download "$path"; done
+
+python - "$TMP" <<'PY'
+import hashlib, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+expected = {
+"flybrain-worker/worker_v05.py":"6676a32026af037d92d5e95161af349472dc817f",
+"flybrain-worker/test_worker_v05.py":"099f4d2eeb7374dc2cd316697982a0d8821e7234",
+"flybrain-worker/worker_cli.py":"531736ed7d41741e0ffcecb9b07a35b1ca637205",
+"flybrain-worker/test_worker_cli.py":"184a719e29c8b30443b7f8663fa4e9e757f4b93f",
+"flybrain-worker/CLI_README.md":"746661b388167f584f5da1c7ec2d0bd30700b624",
+"flybrain-worker/worker_policy.py":"a04f7789f8f2c9f3fa2d3960bfd1021f36cfc604",
+"flybrain-worker/worker_supervisor.py":"9ae2da23ffd7abfc5168d53b47362f92ea62f3d9",
+"flybrain-worker/test_worker_supervisor.py":"4d639517a965b8ea868fea268cb4853cbbd87dcf",
+"flybrain-browser/audit_journal.py":"e42984fd31ba0ac036f0590bef2887439be44088",
+"flybrain-browser/test_audit_journal.py":"225adc174ad8b635bee483c438ed7b276ae376b7",
+}
+for rel, sha in expected.items():
+    data = (root / rel).read_bytes()
+    blob = b"blob " + str(len(data)).encode() + b"\\0" + data
+    actual = hashlib.sha1(blob).hexdigest()
+    if actual != sha:
+        raise SystemExit(f"CONTENT_VERIFICATION_FAILED: {rel}")
+print("PINNED_CONTENT_VERIFICATION: PASS")
+PY
+
+python -m py_compile "$TMP/flybrain-worker/worker_v05.py" \
+  "$TMP/flybrain-worker/worker_cli.py" \
+  "$TMP/flybrain-worker/worker_policy.py" \
+  "$TMP/flybrain-worker/worker_supervisor.py" \
+  "$TMP/flybrain-browser/audit_journal.py"
+(
+  cd "$TMP/flybrain-worker"
+  python -m unittest -v test_worker_v05.py test_worker_cli.py \
+    test_worker_supervisor.py
+)
+(
+  cd "$TMP/flybrain-browser"
+  python -m unittest -v test_audit_journal.py
+)
+echo "STAGING_VALIDATION: PASS"
+
+mkdir -p "$ROOT/flybrain-worker" "$ROOT/flybrain-browser"
+BACKUP="$ROOT/backup_worker_v05_supervisor_$(date +%Y%m%d_%H%M%S)"
+mkdir -m 700 "$BACKUP"
+for path in "${FILES[@]}"; do
+  target="$ROOT/$path"
+  if [ -f "$target" ]; then
+    mkdir -p "$BACKUP/$(dirname "$path")"
+    cp -p "$target" "$BACKUP/$path"
+  fi
+done
+
+rollback() {
+  for path in "${FILES[@]}"; do
+    target="$ROOT/$path"
+    if [ -f "$BACKUP/$path" ]; then
+      cp -p "$BACKUP/$path" "$target"
+    else
+      rm -f "$target"
+    fi
+  done
+}
+trap 'status=$?; if [ "$status" -ne 0 ] && [ "$INSTALLED" -eq 1 ]; then rollback; echo "ROLLBACK: COMPLETE"; fi; cleanup; exit "$status"' EXIT
+
+for path in "${FILES[@]}"; do
+  install -m 600 "$TMP/$path" "$ROOT/$path"
+done
+INSTALLED=1
+
+python -m py_compile "$ROOT/flybrain-worker/worker_v05.py" \
+  "$ROOT/flybrain-worker/worker_cli.py" \
+  "$ROOT/flybrain-worker/worker_policy.py" \
+  "$ROOT/flybrain-worker/worker_supervisor.py" \
+  "$ROOT/flybrain-browser/audit_journal.py"
+(
+  cd "$ROOT/flybrain-worker"
+  python -m unittest -v test_worker_v05.py test_worker_cli.py \
+    test_worker_supervisor.py
+)
+(
+  cd "$ROOT/flybrain-browser"
+  python -m unittest -v test_audit_journal.py
+)
+
+echo "INSTALLATION: PASS"
+echo "FILES_INSTALLED: ${#FILES[@]}"
+echo "BACKUP: $BACKUP"
+echo "DATABASE_MODIFIED: NO"
+echo "WORKER_SERVICE_STARTED: NO"
