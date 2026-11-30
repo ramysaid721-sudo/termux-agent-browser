@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/read-only-chromium-page-inspection
+      - feat/policy-gated-browser-toolset
   pull_request:
     branches:
       - flybrain/bridge-v0.1
@@ -24,9 +25,15 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Compile adapter and tests
+      - name: Compile browser adapter and policy boundary
         working-directory: flybrain-browser
-        run: python -m py_compile cdp_adapter.py test_cdp_adapter.py
-      - name: Run isolated adapter tests
+        run: python -m py_compile cdp_adapter.py test_cdp_adapter.py browser_toolset.py test_browser_toolset.py
+      - name: Run isolated browser tests
         working-directory: flybrain-browser
-        run: python -m unittest -v test_cdp_adapter.py
+        run: python -m unittest -v test_cdp_adapter.py test_browser_toolset.py
+      - name: Compile Termux registry
+        working-directory: flybrain-termux
+        run: python -m py_compile runtime_inventory.py tool_registry.py test_runtime_inventory.py test_tool_registry.py
+      - name: Run Termux registry tests
+        working-directory: flybrain-termux
+        run: python -m unittest -v test_runtime_inventory.py test_tool_registry.py

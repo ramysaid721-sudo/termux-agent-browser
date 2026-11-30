@@ -19,9 +19,23 @@ class ToolRegistryTests(unittest.TestCase):
         for item in tool_registry.TOOL_DEFINITIONS:
             if item["domain"] == "security":
                 self.assertFalse(item["autonomous_default"])
+            if item["id"].startswith("security."):
                 self.assertIn(item["default_permission"], {
                     "authorized_target_only", "lab_or_explicit_approval"
                 })
+
+    def test_browser_operations_are_registered_but_not_enabled(self):
+        operations = tool_registry.discover_browser_operations()
+        self.assertEqual({item["id"] for item in operations}, {
+            "browser.chromium.list_pages", "browser.chromium.read_page_text"
+        })
+        for item in operations:
+            self.assertFalse(item["autonomous_default"])
+            self.assertFalse(item["execution_enabled"])
+            self.assertTrue(item["requires_policy_gate"])
+            self.assertTrue(item["requires_audit_log"])
+        read = next(item for item in operations if item["id"].endswith("read_page_text"))
+        self.assertTrue(read["sensitive_output"])
 
     def test_python_modules_are_discovered_without_importing_them(self):
         seen = []

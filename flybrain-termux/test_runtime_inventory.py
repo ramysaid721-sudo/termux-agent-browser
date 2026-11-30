@@ -168,6 +168,12 @@ class RuntimeInventoryTests(unittest.TestCase):
         self.assertFalse(result["safety"]["package_installation"])
         self.assertFalse(result["safety"]["network_scanning"])
         self.assertFalse(result["safety"]["secrets_inspected"])
+        operations = result["registered_browser_operations"]
+        self.assertEqual(
+            {item["id"] for item in operations},
+            {"browser.chromium.list_pages", "browser.chromium.read_page_text"},
+        )
+        self.assertTrue(all(not item["execution_enabled"] for item in operations))
 
 
 if __name__ == "__main__":

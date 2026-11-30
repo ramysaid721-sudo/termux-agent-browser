@@ -42,11 +42,15 @@ validated and held only in process memory; they are not included in output,
 logs, or error messages. The adapter must remain local and must not expose
 Chromium's CDP port to a LAN or public network.
 
+## Policy-gated tool boundary
+
+`browser_toolset.py` exposes only page listing and visible-text reading through mandatory injected policy and audit callbacks. Authorization must return the literal boolean `True`; missing callbacks, denials, policy errors, or audit failures stop execution. Audit records exclude page text, titles, URLs, and CDP endpoints. The registry declares both operations non-autonomous and keeps `execution_enabled` false until a real orchestrator supplies the policy gate and durable audit journal. See `TOOLSET_INTEGRATION.md`.
+
 ## Tests
 
     cd flybrain-browser
-    python -m py_compile cdp_adapter.py test_cdp_adapter.py
-    python -m unittest -v test_cdp_adapter.py
+    python -m py_compile cdp_adapter.py test_cdp_adapter.py browser_toolset.py test_browser_toolset.py
+    python -m unittest -v test_cdp_adapter.py test_browser_toolset.py
 
 Tests use mocked CDP discovery and a synthetic WebSocket client. They do not
 connect to the user's phone, launch Chromium, contact external websites, or
