@@ -72,24 +72,10 @@ This repo fills that gap. It provides:
 
 ## Prerequisites
 
-- **Termux** on Android 13+ (ARM64)
-- **Termux:X11 repo** added (required for the Chromium package):
-  ```bash
-  pkg install x11-repo
-  ```
-- **Chromium** (headless browser backend):
-  ```bash
-  bash scripts/setup-chromium.sh plan
-  # Then, after reviewing the transaction, run: bash scripts/setup-chromium.sh install
-  ```
-- **Rust** (only needed for Tier 2 / agent-browser build):
-  ```bash
-  pkg install rust
-  ```
-- **Node.js** (only needed for Tier 2):
-  ```bash
-  pkg install nodejs
-  ```
+- Standard Termux on an Android ARM64 device.
+- The Tier 1 installer handles the official Termux:X11 repository and Chromium dependencies through separate, explicit confirmation gates.
+- Keep sufficient free storage for Chromium and its dependencies. Review the actual APT simulation on-device; estimates are not a substitute for that plan.
+- Rust and Node.js are optional and are needed only for Tier 2.
 
 ### Android Version Notes
 
@@ -179,7 +165,7 @@ After installation, run these to verify everything works:
 
 ```bash
 # Check Chromium service
-SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless
+bash scripts/setup-chromium.sh status
 
 # Check CDP endpoint
 curl --fail --silent http://127.0.0.1:9222/json/version
@@ -193,55 +179,43 @@ hermes doctor
 
 ## Quick Start (Tier 1: CDP-Only)
 
-This gets you browser automation working in under 5 minutes without building
-anything. Hermes connects to Chromium directly via CDP.
+This is the recommended first stage. It uses the dedicated Chromium service and does not require compiling the Rust CLI.
 
-### Step 0 — Inspect the phone first
-
-After cloning this fork, run the read-only diagnostic script before installing Chromium or Rust:
+### Step 0 — Inspect the phone
 
 ```bash
 bash scripts/device-diagnostics.sh
 ```
 
-It reports Android version, CPU architecture, memory, free storage, Termux package state, and whether a local CDP endpoint already exists. It does not upload data or install packages.
+This reports Android version, architecture, memory, free storage, relevant Termux packages, and whether a local CDP endpoint already exists. It does not upload data or install packages.
 
-### Step 1 — Install Chromium
-
-```bash
-pkg install x11-repo chromium
-```
-
-Verify the installation:
+### Step 1 — Review the package plan
 
 ```bash
-chromium-browser --version
-# Chromium 149.0.7827.102
+bash scripts/setup-chromium.sh plan
 ```
 
-### Step 2 — Create the runit service
+If the Termux:X11 repository is absent, the plan explains that the Chromium transaction cannot yet be simulated.
+
+### Step 2 — Enable the X11 repository only if needed
 
 ```bash
-# Link the provided service into runsvdir
-# Adjust the path to where you cloned this repo
-ln -sf /path/to/termux-agent-browser/services/chromium \
-       $PREFIX/var/service/chromium-headless
+bash scripts/setup-chromium.sh install
 ```
 
-If you prefer to manage the service manually instead of using runit, start
-Chromium directly:
+When prompted, type `INSTALL_X11` only if you approve installing the repository metadata package. The script refreshes package indexes and stops without installing Chromium. Then rerun the read-only plan:
 
 ```bash
-mkdir -p ~/.config/chromium-headless
-chromium-browser \
-  --headless \
-  --no-sandbox \
-  --disable-gpu \
-  --disable-dev-shm-usage \
-  --remote-debugging-port=9222 \
-  --user-data-dir=~/.config/chromium-headless \
-  about:blank &
+bash scripts/setup-chromium.sh plan
 ```
+
+Review the exact APT simulation, then run:
+
+```bash
+bash scripts/setup-chromium.sh install
+```
+
+Type `INSTALL` only after reviewing and approving the simulated Chromium, termux-services, and curl transaction. The script then installs the dedicated service and starts Chromium. If the repository was already enabled, the first `install` command proceeds directly to this final review and confirmation.
 
 ### Step 3 — Verify CDP is accessible
 
@@ -466,7 +440,7 @@ restart loop.
 **Diagnostic:**
 
 ```bash
-SVDIR="$PREFIX/var/service/flybrain-browser" SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless
+bash scripts/setup-chromium.sh status
 command -v chromium-browser && chromium-browser --version
 ss -tlnp | grep 9222
 ```
@@ -475,14 +449,13 @@ ss -tlnp | grep 9222
 
 - **Chromium not installed:**
   ```bash
-  pkg install chromium
+  bash scripts/setup-chromium.sh plan
+bash scripts/setup-chromium.sh install
   ```
 
 - **Stale lock files** from an unclean shutdown:
   ```bash
-  rm -f ~/.config/chromium-headless/SingletonLock \
-        ~/.config/chromium-headless/SingletonSocket \
-        ~/.config/chromium-headless/SingletonCookie
+  Do not manually delete profile lock files; preserve the dedicated profile for diagnosis.
   ```
 
 - **Memory exhausted** on low-RAM devices:
@@ -493,7 +466,7 @@ ss -tlnp | grep 9222
 
 - **Force a full restart:**
   ```bash
-  SVDIR="$PREFIX/var/service/flybrain-browser" sv force-restart chromium-headless
+  bash scripts/setup-chromium.sh restart
   ```
 
 ### CDP connection failures
@@ -556,8 +529,7 @@ cargo build
 
 - Move user data to a writable location:
   ```bash
-  export CHROMIUM_USER=$PREFIX/var/tmp/chromium-headless
-  mkdir -p "$CHROMIUM_USER"
+  # The service uses its private, dedicated profile at ~/.config/flybrain-chromium.
   ```
 
 - Grant storage permissions (Android 11+):
@@ -572,7 +544,7 @@ echo "=== OS ===" && uname -a
 echo "=== Termux ===" && termux-info 2>/dev/null || echo "termux-info not available"
 echo "=== Memory ===" && free -h
 echo "=== Chromium ===" && chromium-browser --version 2>/dev/null || echo "not found"
-echo "=== Service status ===" && SVDIR="$PREFIX/var/service/flybrain-browser" sv status chromium-headless 2>/dev/null || echo "runit not configured"
+echo "=== Service status ===" && bash scripts/setup-chromium.sh status 2>/dev/null || echo "runit not configured"
 echo "=== CDP endpoint ===" && curl -s http://127.0.0.1:9222/json/version 2>&1 || echo "CDP unreachable"
 ```
 
